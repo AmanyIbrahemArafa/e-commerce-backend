@@ -257,6 +257,10 @@ export const addAddress = asyncHandler(async (req, res) => {
     { new: true, runValidators: true }
   ).select('addresses');
 
+  if (!updatedUser) {
+    throw new ApiError('User not found', 404);
+  }
+
   const createdAddress = updatedUser.addresses[updatedUser.addresses.length - 1];
 
   res.status(201).json({
@@ -304,16 +308,24 @@ export const updateAddress = asyncHandler(async (req, res) => {
     setPayload[`addresses.$.${key}`] = value;
   }
 
-  await User.findOneAndUpdate(
+  const updatedUser = await User.findOneAndUpdate(
     { _id: userId, 'addresses._id': addressId },
     { $set: setPayload },
     { new: true, runValidators: true }
   ).select('addresses');
 
+  if (!updatedUser) {
+    throw new ApiError('Address not found', 404);
+  }
+
   const normalizedAddresses = await normalizeDefaultAddress(userId);
   const updatedAddress = normalizedAddresses.find(
     (addr) => String(addr._id) === String(addressId)
   );
+
+  if (!updatedAddress) {
+    throw new ApiError('Address not found', 404);
+  }
 
   res.status(200).json({
     success: true,
@@ -344,11 +356,15 @@ export const deleteAddress = asyncHandler(async (req, res) => {
     throw new ApiError('Address not found', 404);
   }
 
-  await User.findByIdAndUpdate(
+  const pulledUser = await User.findByIdAndUpdate(
     userId,
     { $pull: { addresses: { _id: addressId } } },
     { new: true }
-  );
+  ).select('addresses');
+
+  if (!pulledUser) {
+    throw new ApiError('User not found', 404);
+  }
 
   const remainingAddresses = await normalizeDefaultAddress(userId);
 
