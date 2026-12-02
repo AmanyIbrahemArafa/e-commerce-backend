@@ -37,13 +37,19 @@ export const verifyEmailConnection = async () => {
     console.log("Email connection verified successfully");
 };
 
+
 const sendEmail = async ({ to, subject, text }) => {
-    return transporter.sendMail({
-        from: process.env.EMAIL_USER,
-        to,
-        subject,
-        text
-    });
-};
+    const cleanPass = (process.env.EMAIL_PASS || "").trim();
+    const looksLikeGmailAppPassword = /^[a-zA-Z0-9]{16}$/.test(cleanPass);
+
+    if (process.env.NODE_ENV !== "production" && !looksLikeGmailAppPassword) {
+        console.log("========== [DEV MOCK EMAIL] ==========");
+        console.log("To:", to);
+        console.log("Subject:", subject);
+        console.log("Body / OTP:", text);
+        console.log("======================================");
+        return { accepted: [to], mocked: true };
+    }
+}
 
 export default sendEmail;
