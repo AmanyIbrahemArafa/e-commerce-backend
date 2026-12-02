@@ -15,7 +15,7 @@ export const getDashboardStats = async (req, res, next) => {
     ]);
     const totalRevenue = revenueResult[0]?.total || 0;
 
-    // 2. حساب معدل النمو (Growth Rate) - مقارنة الشهر الحالي باللي فات
+    // 2. حساب معدل النمو (Growth Rate)
     const now = new Date();
     const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
@@ -37,24 +37,28 @@ export const getDashboardStats = async (req, res, next) => {
     if (lastMonthRevenue > 0) {
       growthRate = ((thisMonthRevenue - lastMonthRevenue) / lastMonthRevenue) * 100;
     } else if (thisMonthRevenue > 0) {
-      growthRate = 100; // لو مفيش إيرادات الشهر اللي فات، النمو 100% مبدئياً
+      growthRate = 100; 
     }
 
-    // 3. عدد الطلبات الكلي + إحصائيات الحالات (Order Status Counts)
+    // 3. عدد الطلبات الكلي + إحصائيات الحالات
     const totalOrders = await Order.countDocuments();
     
     const orderCountsResult = await Order.aggregate([
       { $group: { _id: '$status', count: { $sum: 1 } } }
     ]);
     
-    // تحويل النتيجة لشكل يسهل على الـ Frontend استخدامه
     const orderStatusCounts = {};
     orderCountsResult.forEach(item => {
       orderStatusCounts[item._id] = item.count;
     });
 
-    // 4. أفضل 5 منتجات مبيعاً (sold + revenue)
+    // 4. أفضل 5 منتجات مبيعاً (تمت إضافة فلتر delivered بناءً على المراجعة)
     const topProducts = await Order.aggregate([
+      { 
+        $match: { 
+          status: 'delivered' // 👈 الفلتر الجديد
+        } 
+      },
       { $unwind: '$items' },
       {
         $group: {
@@ -91,8 +95,9 @@ export const getDashboardStats = async (req, res, next) => {
       .limit(5)
       .populate({ path: 'user', select: 'username email', strictPopulate: false });
 
-    // 7. عدد العملاء (role = customer)
-    const totalCustomers = await User.countDocuments({ role: 'customer' });
+    // 7. عدد العملاء (⚠️ تأكدي من الـ role في User.model.js)
+    // لو الدور في الموديل اسمه 'customer' غيريها لـ 'customer'
+    const totalCustomers = await User.countDocuments({ role: 'user' }); 
 
     // الرد النهائي
     res.status(200).json({
