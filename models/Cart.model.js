@@ -1,3 +1,12 @@
+/**
+ * ============================================================================
+ * File: models/Cart.model.js
+ * Track: Track 06 - Cart
+ * Owner: Rahma Shoaib
+ * Description: Defines the Cart and CartItem schemas, including product
+ *              details, coupon data, and calculated cart totals.
+ * ============================================================================
+ */
 import mongoose from "mongoose";
 
 const cartItemSchema = new mongoose.Schema(

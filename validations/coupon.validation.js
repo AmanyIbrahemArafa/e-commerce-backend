@@ -1,4 +1,12 @@
-
+/**
+ * ============================================================================
+ * File: validations/coupon.validation.js
+ * Track: Track 06 - Cart
+ * Owner: Rahma Shoaib
+ * Description: Validates coupon application requests, including coupon code
+ *              format, length, and allowed characters.
+ * ============================================================================
+ */
 import { body } from "express-validator";
 import { validateCartRequest } from "./cart.validation.js";
 
