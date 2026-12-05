@@ -1,4 +1,12 @@
-
+/**
+ * ============================================================================
+ * File: validations/cart.validation.js
+ * Track: Track 06 - Cart
+ * Owner: Rahma Shoaib
+ * Description: Validates cart requests, including product IDs and quantities,
+ *              and handles validation errors.
+ * ============================================================================
+ */
 import { body, param, validationResult } from "express-validator";
 import ApiError from "../utils/apiError.js";
 

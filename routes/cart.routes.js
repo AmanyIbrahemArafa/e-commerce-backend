@@ -1,4 +1,12 @@
-
+/**
+ * ============================================================================
+ * File: routes/cart.routes.js
+ * Track: Track 06 - Cart
+ * Owner: Rahma Shoaib
+ * Description: Defines protected cart API routes for retrieving the cart,
+ *              managing items, applying or removing coupons, and clearing it.
+ * ============================================================================
+ */
 import express from "express";
 
 import {
