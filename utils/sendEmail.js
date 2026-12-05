@@ -46,10 +46,15 @@ const sendEmail = async ({ to, subject, text }) => {
         console.log("========== [DEV MOCK EMAIL] ==========");
         console.log("To:", to);
         console.log("Subject:", subject);
-        console.log("Body / OTP:", text);
         console.log("======================================");
         return { accepted: [to], mocked: true };
     }
-}
 
-export default sendEmail;
+    return transporter.sendMail({
+        from: process.env.EMAIL_USER,
+        to,
+        subject,
+        text
+    });
+};
+export default sendEmail
