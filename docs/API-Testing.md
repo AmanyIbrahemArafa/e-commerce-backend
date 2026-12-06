@@ -1,5 +1,4 @@
-@'
-# API Testing Report — Track 11
+# 🧪 API Testing Report — Track 11
 
 > **Project:** E-Commerce Backend (`Core Team 6`)  
 > **Track & Branch:** Track 11 (`feature/track-11-testing` → `develop`)  
@@ -78,9 +77,4 @@
 
 ---
 
-**By: Amany Arafa**
-'@ | Set-Content -Path "docs/API-Testing.md" -Encoding UTF8
-
-git add docs/API-Testing.md
-git commit -m "docs(track-11): update API testing report with passed status across endpoints"
-git push origin feature/track-11-testing
+✨ **By: Amany Arafa**
