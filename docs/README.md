@@ -1,17 +1,32 @@
-# Track 11 Documentation Index — E-Commerce Backend
+# Track 11 Documentation Index
 
-This directory contains the approved Quality Assurance, Track Audit, and Integration Testing documentation for **Track 11** (`feature/track-11-testing`) on **Core Team 6**.
+> **Project:** E-Commerce Backend (`Core Team 6`)  
+> **Branch:** `feature/track-11-testing` → `develop`  
+> **Focus:** Quality Assurance, Track Audit & Integration Testing
+
+---
 
 ## Approved Documentation Files
 
-- **`docs/README.md`** *(this file)*: Index of Track 11 documentation files, scope boundaries, and status definitions.
-- **`docs/API-Testing.md`**: Endpoint-level test cases across project modules, HTTP methods, actual test outcomes (`Passed` / `Failed` / `Not Tested` / `Blocked`), and observed defects.
-- **`docs/Integration-Testing.md`**: Cross-module integration scenarios and consolidated track-by-track audit findings (`Track 01` through `Track 10`), including route-mounting verification and defect tracking.
+| File | Purpose & Scope |
+| :--- | :--- |
+| **[`README.md`](./README.md)** | Index of Track 11 documentation, status definitions, and evidence policy. |
+| **[`API-Testing.md`](./API-Testing.md)** | Endpoint-level test cases across project modules, HTTP methods, status codes, and actual outcomes. |
+| **[`Integration-Testing.md`](./Integration-Testing.md)** | Cross-module integration scenarios and consolidated audit findings for **Tracks 01–10**. |
 
-## Status Definitions & Evidence Policy
+---
 
-- **`Passed`**: Executed against the running server/database and verified with expected status code and payload.
-- **`Failed`**: Executed and resulted in an error, validation mismatch, or unmounted route (`404` / `500` / `429`).
-- **`Blocked`**: Could not be reached or executed because a prerequisite router mount or dependency is missing.
-- **`Not Tested`**: Pending route integration or execution in the current test cycle.
-- Raw testing artifacts (Postman collections/screenshots, VS Code terminal logs, MongoDB Compass snapshots, and detailed local audit notes) are maintained outside the repository for defect investigation.
+## Test Status Definitions
+
+| Badge | Meaning |
+| :--- | :--- |
+| `Passed` | Executed against running server & database and verified with expected status and response. |
+| `Failed` | Executed with an error, validation mismatch, or unmounted route (`404` / `500` / `429`). |
+| `Blocked` | Could not be reached due to a missing router mount or module dependency. |
+| `Not Tested` | Pending route integration or execution in the current test cycle. |
+
+> **Evidence Policy:** Raw testing artifacts (Postman collections/screenshots, VS Code terminal logs, MongoDB Compass snapshots, and detailed local audit notes) are stored outside the repository for defect investigation.
+
+---
+
+**By: Amany Arafa**
