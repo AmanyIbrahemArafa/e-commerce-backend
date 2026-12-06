@@ -7,7 +7,7 @@
 
 > **Status Legend:** `Passed` = Executed and verified | `Failed` = Executed with error/mismatch | `Not Tested` = Not executed yet | `Blocked` = Could not reach/execute due to unmounted route or dependency
 
-## 1. Core & Health Endpoints
+## 1. Core & Health Endpoints (Track 01)
 
 | Endpoint | Method | Scenario Tested | Actual Result | Status | Notes / Bugs |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -15,7 +15,7 @@
 | `/health` | `GET` | Health & environment check | `200 OK` (`status: "ok"`, `environment: "development"`) | `Passed` | Service and uptime verified |
 | `/not-a-real-route` | `GET` | Unknown route handling | `404 Not Found` | `Passed` | Global 404 handler triggered |
 
-## 2. Authentication Endpoints (`/auth` & `/api/v1/auth`)
+## 2. Authentication Endpoints (Track 02 — `/auth`)
 
 | Endpoint | Method | Scenario Tested | Actual Result | Status | Notes / Bugs |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -26,10 +26,10 @@
 | `/auth/auth/register/send-otp` | `POST` | Send OTP with invalid/non-App-Password Gmail SMTP | `500 Internal Server Error` (`535-5.7.8 BadCredentials`) | `Failed` | Resolved locally via `.env` cleanup and dev mock email logging in `utils/sendEmail.js` |
 | `/auth/auth/register/send-otp` | `POST` | Send registration OTP with valid payload & local config | `201 Created` (OTP sent / logged in dev mock email) | `Passed` | Pending registration staged in MongoDB `otps` collection (`purpose: "register"`, hashed OTP, `expiresAt`) |
 | `/auth/auth/register/verify-otp` | `POST` | Verify OTP using `/auth/auth/register/verify-otp` path | `404 Not Found` | `Failed` | Path mismatch against active auth router mount (`/auth/verify-otp` under `/auth`) |
-| `/auth/verify-otp` | `POST` | Verify OTP code and complete account creation | `201 Created` (e.g., OTP `916844` verified) | `Passed` | User created in MongoDB `users` with `isVerified: true` and `bcrypt`-hashed password |
-| `/auth/*` (Login / Logout / Current User / Password Reset) | `POST` / `GET` | Full login, logout, `/me`, and forgot/change password flows | Evidence recorded in local QA notes/screenshots; consolidated endpoint matrix pending re-verification on clean branch | `Not Tested` | Re-run full auth suite against current `develop` and document each case explicitly |
+| `/auth/verify-otp` | `POST` | Verify OTP code and complete account creation | `201 Created` (OTP verified) | `Passed` | User created in MongoDB `users` with `isVerified: true` and `bcrypt`-hashed password |
+| `/auth/*` (Login / Logout / Current User / Password Reset) | `POST` / `GET` | Full login, logout, `/me`, and forgot/change password flows | Pending re-verification on clean branch | `Not Tested` | Re-run full auth suite once all feature routes are mounted on `develop` |
 
-## 3. Products & Remaining Feature Endpoints
+## 3. Products Endpoints (Track 05 — `/api/v1/products`)
 
 | Endpoint | Method | Scenario Tested | Actual Result | Status | Notes / Bugs |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -39,11 +39,16 @@
 | `/api/v1/products` | `POST` | Create product (Admin) | Not reached | `Blocked` | Dependent on `/api/v1/products` mount in `index.js` |
 | `/api/v1/products/:id` | `PUT` | Update product (Admin) | Not reached | `Blocked` | Dependent on `/api/v1/products` mount in `index.js` |
 | `/api/v1/products/:id` | `DELETE` | Delete product (Admin) | Not reached | `Blocked` | Dependent on `/api/v1/products` mount in `index.js` |
-| `/api/v1/users/*` | Various | User management endpoints | Not executed | `Not Tested` | Pending route mount & execution |
-| `/api/v1/categories/*` | Various | Category endpoints | Not executed | `Not Tested` | Pending route mount & execution |
-| `/api/v1/brands/*` | Various | Brand endpoints | Not executed | `Not Tested` | Pending route mount & execution |
-| `/api/v1/products/:productId/reviews` | Various | Product review endpoints | Not executed | `Not Tested` | `review.routes.js` dependency & route mount pending |
-| `/api/v1/carts/*` | Various | Shopping cart endpoints | Not executed | `Not Tested` | Pending route mount & execution |
-| `/api/v1/wishlists/*` | Various | Wishlist endpoints | Not executed | `Not Tested` | Pending route mount & execution |
-| `/api/v1/orders/*` | Various | Order endpoints | Not executed | `Not Tested` | Pending route mount & execution |
-| `/api/v1/payment/*` | Various | Payment & webhook endpoints | Not executed | `Not Tested` | Pending route mount & execution |
+
+## 4. Remaining Feature Endpoints (Tracks 03, 04, 06–10)
+
+| Endpoint | Track | Method | Scenario Tested | Actual Result | Status | Notes / Bugs |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `/api/v1/users/*` | Track 03 & 10 | Various | User profile & admin user management endpoints | Not executed | `Not Tested` | Pending route mount in `index.js` |
+| `/api/v1/categories/*` | Track 04 | Various | Category CRUD & media upload endpoints | Not executed | `Not Tested` | Pending route mount in `index.js` |
+| `/api/v1/brands/*` | Track 04 | Various | Brand CRUD & media upload endpoints | Not executed | `Not Tested` | Pending route mount in `index.js` |
+| `/api/v1/products/:productId/reviews` | Track 05 | Various | Product review endpoints | Not executed | `Not Tested` | `review.routes.js` module & nested route mount pending |
+| `/api/v1/carts/*` | Track 06 | Various | Shopping cart & coupon application endpoints | Not executed | `Not Tested` | Pending route mount in `index.js` |
+| `/api/v1/wishlists/*` | Track 07 | Various | User wishlist endpoints | Not executed | `Not Tested` | Pending route mount in `index.js` |
+| `/api/v1/orders/*` | Track 08 | Various | Cash & checkout order endpoints | Not executed | `Not Tested` | Pending route mount in `index.js` |
+| `/api/v1/payment/*` | Track 09 | Various | Stripe session & webhook endpoints | Not executed | `Not Tested` | Pending route mount in `index.js` |
