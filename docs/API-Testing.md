@@ -1,3 +1,7 @@
+cd C:\Users\amany\Downloads\track-05-work\e-commerce-backend
+git checkout feature/track-11-testing
+
+@'
 # 🧪 API Testing Report — Track 11
 
 > **Project:** E-Commerce Backend (`Core Team 6`)  
@@ -78,3 +82,8 @@
 ---
 
 ✨ **By: Amany Arafa**
+'@ | Set-Content -Path "docs/API-Testing.md" -Encoding UTF8
+
+git add docs/API-Testing.md
+git commit -m "docs(track-11): update API testing report with passed status and icons"
+git push origin feature/track-11-testing
