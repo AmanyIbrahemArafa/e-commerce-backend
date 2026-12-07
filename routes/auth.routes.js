@@ -35,10 +35,10 @@ authRoutes.get("/me", Auth, GET_me)
 authRoutes.post("/logout", Auth, LogOut)
 
 // forgetPassword
-authRoutes.post("/forgotpassword/send-otp",validate(forgotPasswordValidation), otpSendLimiter,  forgotPassword_sendOTP)
+authRoutes.post("/forgot-password/send-otp",validate(forgotPasswordValidation), otpSendLimiter,  forgotPassword_sendOTP)
 
 // set a new password
-authRoutes.post("/forgotpassword/verify-otp", validate(forgotPasswordValidation_verifyOTP), forgotPassword_verifyOTP)
+authRoutes.post("/forgot-password/verify-otp", validate(forgotPasswordValidation_verifyOTP), forgotPassword_verifyOTP)
 
 // changePassword - sendOTP
 authRoutes.post("/change-password/send-otp",Auth, validate(changePasswordValidation), otpSendLimiter, changePassword_sendOTP)
