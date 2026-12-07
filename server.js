@@ -11,7 +11,7 @@
  */
 
 import 'dotenv/config';
-import connectDB from './config/db.js';
+import connectDB, { disconnectDB } from './config/db.js';
 import app from './index.js';
 
 const parsedPort = Number(process.env.PORT);
@@ -29,6 +29,15 @@ let isShuttingDown = false;
  * @param {string} reason
  * @param {unknown} [err]
  */
+const finalizeExit = async (exitCode) => {
+  try {
+    await disconnectDB();
+  } catch (dbErr) {
+    console.error('Error while disconnecting from MongoDB:', dbErr);
+  }
+  process.exit(exitCode);
+};
+
 const shutdown = (exitCode, reason, err) => {
   if (isShuttingDown) return;
   isShuttingDown = true;
@@ -40,13 +49,13 @@ const shutdown = (exitCode, reason, err) => {
   }
 
   if (!httpServer) {
-    process.exit(exitCode);
+    void finalizeExit(exitCode);
     return;
   }
 
   const forceExitTimer = setTimeout(() => {
     console.error('Forced shutdown after graceful timeout elapsed.');
-    process.exit(exitCode);
+    void finalizeExit(exitCode);
   }, SHUTDOWN_TIMEOUT_MS);
 
   forceExitTimer.unref();
@@ -56,7 +65,7 @@ const shutdown = (exitCode, reason, err) => {
     if (closeErr) {
       console.error('Error while closing HTTP server:', closeErr);
     }
-    process.exit(exitCode);
+    void finalizeExit(exitCode);
   });
 };
 
