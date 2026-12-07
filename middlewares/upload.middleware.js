@@ -35,6 +35,10 @@ const upload = multer({
     files:5,
   },
 });
+const uploadMixOfImages = upload.fields([
+  { name: 'imageCover', maxCount: 1 },
+  { name: 'images', maxCount: 5 },
+]);
 
 const validateImageContent = async (req, res, next) => {
   try {
@@ -61,5 +65,5 @@ const validateImageContent = async (req, res, next) => {
   }
 };
 
-export { validateImageContent };
+export { validateImageContent,uploadMixOfImages };
 export default upload;
