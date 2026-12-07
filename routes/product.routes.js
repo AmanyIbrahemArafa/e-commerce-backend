@@ -26,13 +26,13 @@ const router = express.Router();
 router.use('/:productId/reviews', reviewRouter);
 
 // Public Routes
-// GET /api/v1/products
+// GET /products
 router.get('/', getProducts);
 
-// GET /api/v1/products/search (must be defined before /:id)
+// GET /products/search (must be defined before /:id)
 router.get('/search', searchProducts);
 
-// GET /api/v1/products/:id
+// GET /products/:id
 router.get('/:id', getProductValidator, getProduct);
 
 // Protected Admin Routes for Products (Create, Update, Delete)
@@ -41,7 +41,7 @@ router.use(protect, allowedTo('admin'));
 router.route('/')
   .post(uploadMixOfImages, createProductValidator, createProduct);
 
-// PUT /api/v1/products/update/:id
+// PUT /products/update/:id
 router.put(
   '/update/:id',
   uploadMixOfImages,
