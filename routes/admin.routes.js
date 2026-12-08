@@ -1,4 +1,3 @@
-
 import express from 'express';
 import { Auth } from '../middlewares/auth.middleware.js';
 import { adminOnly } from '../middlewares/role.middleware.js';
@@ -11,7 +10,9 @@ import {
   getAllOrders, 
   getOrderById,
   updateOrderStatus,
-  deleteOrder
+  deleteOrder,
+  getAllCarts,
+  getAllWishlists
 } from '../controllers/admin.controller.js';
 
 const router = express.Router();
@@ -29,5 +30,9 @@ router.get('/orders', getAllOrders);
 router.get('/orders/:id', getOrderById);
 router.patch('/orders/:id/status', updateOrderStatus);
 router.delete('/orders/:id', deleteOrder);
+
+// المسارات الجديدة
+router.get('/carts', getAllCarts);
+router.get('/wishlists', getAllWishlists);
 
 export default router;

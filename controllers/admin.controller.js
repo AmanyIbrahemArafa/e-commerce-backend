@@ -1,5 +1,7 @@
 import User from '../models/User.model.js';
 import Order from '../models/Order.model.js';
+import Cart from '../models/Cart.model.js';
+import Wishlist from '../models/Wishlist.model.js';
 
 // ==================== Dashboard ====================
 
@@ -37,7 +39,7 @@ export const getDashboardStats = async (req, res, next) => {
     if (lastMonthRevenue > 0) {
       growthRate = ((thisMonthRevenue - lastMonthRevenue) / lastMonthRevenue) * 100;
     } else if (thisMonthRevenue > 0) {
-      growthRate = 100; 
+      growthRate = 100;
     }
 
     // 3. عدد الطلبات الكلي + إحصائيات الحالات
@@ -52,11 +54,11 @@ export const getDashboardStats = async (req, res, next) => {
       orderStatusCounts[item._id] = item.count;
     });
 
-    // 4. أفضل 5 منتجات مبيعاً (تمت إضافة فلتر delivered بناءً على المراجعة)
+    // 4. أفضل 5 منتجات مبيعاً (من الطلبات المكتملة فقط)
     const topProducts = await Order.aggregate([
       { 
         $match: { 
-          status: 'delivered' // 👈 الفلتر الجديد
+          status: 'delivered' 
         } 
       },
       { $unwind: '$items' },
@@ -95,9 +97,8 @@ export const getDashboardStats = async (req, res, next) => {
       .limit(5)
       .populate({ path: 'user', select: 'username email', strictPopulate: false });
 
-    // 7. عدد العملاء (⚠️ تأكدي من الـ role في User.model.js)
-    // لو الدور في الموديل اسمه 'customer' غيريها لـ 'customer'
-    const totalCustomers = await User.countDocuments({ role: 'user' }); 
+    // 7. عدد العملاء (تم التصحيح إلى 'customer' بناءً على المراجعة)
+    const totalCustomers = await User.countDocuments({ role: 'customer' }); 
 
     // الرد النهائي
     res.status(200).json({
@@ -298,6 +299,50 @@ export const deleteOrder = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
     res.status(200).json({ success: true, message: 'Order deleted successfully' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ==================== Carts Management ====================
+
+// @desc    Get all active carts
+// @route   GET /admin/carts
+// @access  Admin
+export const getAllCarts = async (req, res, next) => {
+  try {
+    const carts = await Cart.find()
+      .populate({ path: 'user', select: 'username email', strictPopulate: false })
+      .populate({ path: 'items.product', select: 'name price images', strictPopulate: false })
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: carts.length,
+      data: carts
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ==================== Wishlists Management ====================
+
+// @desc    Get all wishlists
+// @route   GET /admin/wishlists
+// @access  Admin
+export const getAllWishlists = async (req, res, next) => {
+  try {
+    const wishlists = await Wishlist.find()
+      .populate({ path: 'user', select: 'username email', strictPopulate: false })
+      .populate({ path: 'products', select: 'name price images', strictPopulate: false })
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: wishlists.length,
+      data: wishlists
+    });
   } catch (error) {
     next(error);
   }
