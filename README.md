@@ -1,9 +1,9 @@
 # E-Commerce Backend (Core Team 6)
 
-## 👩‍💻 My Assigned Role & Contributions
-**Developer:** Amany Ibrahim Arafa  
-**Role:** Back-End Developer & Integration Testing / QA Lead
+> **Prepared & Submitted by:** Eng. Amany Ibrahim Arafa (`@AmanyIbrahemArafa`) — *Back-End Developer & Integration Testing / QA Lead*  
+> **تم الإعداد والتسليم بواسطة:** المهندسة أماني إبراهيم عرفة
 
+## 👩‍💻 My Assigned Role & Contributions
 This section documents **my personal deliverables, assigned tracks, and testing responsibilities** in the **E-Commerce Backend (`Core Team 6`)** project:
 - **My Assigned Development Track:** **Track 5 – Products & Reviews** (`feature/track-05-products`), where I built and delivered **8 core files**.
 - **My Assigned QA & Testing Track:** **Track 11 – Quality Assurance, Track Audit & Integration Testing** (`feature/track-11-testing`), where I authored the QA documentation in `docs/` (`README.md`, `API-Testing.md`, `Integration-Testing.md`) and executed full end-to-end testing across **Tracks 01–10**.
@@ -53,4 +53,4 @@ Performed thorough manual and integration testing across every track in the repo
 ## ✅ Final Delivery Status
 - All **8 files** for **Track 5** (`feature/track-05-products`) are completed and pushed.
 - All QA & testing deliverables for **Track 11** (`feature/track-11-testing`) are documented in `docs/` and pushed.
-- Full end-to-end testing across **Tracks 01–10** is complete, and the branch is ready for review and merge into `develop`.
+- Full end-to-end testing across **Tracks 01–10** is complete, and the branch is ready for review and merge into `develop` — submitted by **Eng. Amany Ibrahim Arafa**.
