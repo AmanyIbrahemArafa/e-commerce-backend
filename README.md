@@ -1,8 +1,20 @@
+<div align="center">
+
 # E-Commerce Backend (Core Team 6)
 
-> **Engineer:** Eng. Amany Ibrahim Arafa (`@AmanyIbrahemArafa`)  
+### ⚡ Eng. Amany Ibrahim Arafa (`@AmanyIbrahemArafa`)
+
+[![Products Track](https://img.shields.io/badge/Track%2005-Products%20%26%20Reviews%20(8%20Files)-D946EF?style=for-the-badge)](#)
+[![Integration](https://img.shields.io/badge/Track%2011-Integration%20Engineer-06B6D4?style=for-the-badge)](#)
+[![Audit](https://img.shields.io/badge/Code%20Audit-Full%20Repository%20Review-F59E0B?style=for-the-badge)](#)
+[![Tester](https://img.shields.io/badge/Tester-API%20%26%20QA%20Testing-10B981?style=for-the-badge)](#)
+
 > **Role:** Back-End Developer (Products Track), Integration Engineer, Code Auditor & Tester (اختبارات الـ API والجودة)  
 > **المهندسة أماني إبراهيم عرفة** — تطوير تراك المنتجات، الربط والتكامل (Integration)، مراجعة الملفات (Audit)، والاختبارات (Tester)
+
+</div>
+
+---
 
 ## 👩‍💻 My Technical Role & Scope
 This document outlines my specific engineering responsibilities and technical deliverables in the **E-Commerce Backend (`Core Team 6`)** project:
@@ -40,15 +52,4 @@ Executed end-to-end API testing and cross-module integration verification, docum
 
 | Track | Module / Scope | Engineering Work | Status |
 | :--- | :--- | :--- | :--- |
-| **Tracks 01 – 04** | Core Setup, Authentication, Users & Categories | Full file audit, API testing & integration verification | ✅ Audited & Tested |
-| **Track 05** | Products & Reviews | Module development (8 files), code audit & API/integration testing | ✅ Built & Tested |
-| **Tracks 06 – 10** | Cart, Orders, Payments, Coupons & Admin Flows | Full file audit, cross-module integration & endpoint testing | ✅ Audited & Tested |
-| **Track 11** | Integration, Audit & Testing (Tester) | Full QA documentation, audit reports & test execution | ✅ Completed |
-
----
-
-## 🛠️ Tech Stack & Tools
-- **Backend & Database:** Node.js, Express.js, MongoDB, Mongoose
-- **Authentication & Validation:** JWT, bcryptjs, Joi / express-validator
-- **Media & External Services:** Multer, Cloudinary, Nodemailer, Stripe
-- **Testing, Auditing & Version Control:** Postman, MongoDB Compass, VS Code, Git & GitHub
+| **Tracks 01 – 04** | Core Setup, Authentication, Users & Categories | Full file audit, API testing & integration verification | ✅
