@@ -311,3 +311,4 @@ export const getAllWishlists = asyncHandler(async (req, res, next) => {
     count: wishlists.length,
     data: wishlists
   });
+});
