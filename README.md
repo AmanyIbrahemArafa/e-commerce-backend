@@ -4,14 +4,14 @@
 
 ### ⚡ Eng. Amany Ibrahim Arafa (`@AmanyIbrahemArafa`)
 
-[![Products Track](https://img.shields.io/badge/Track%2005-Products%20%26%20Reviews%20(8%20Files)-D946EF?style=for-the-badge)](#)
+[![Products Track](https://img.shields.io/badge/Track%2005-Built%20Products%20%26%20Reviews%20(8%20Files)-D946EF?style=for-the-badge)](#)
 [![Integration](https://img.shields.io/badge/Track%2011-Integration%20Engineer-06B6D4?style=for-the-badge)](#)
 [![Audit](https://img.shields.io/badge/Code%20Audit-Full%20Repository%20Review-F59E0B?style=for-the-badge)](#)
 [![Tester](https://img.shields.io/badge/Tester-API%20%26%20QA%20Testing-10B981?style=for-the-badge)](#)
 
 > **Engineer:** Eng. Amany Ibrahim Arafa (`@AmanyIbrahemArafa`)  
-> **Role:** Back-End Developer (Products Track), Integration Engineer, Code Auditor & Tester (اختبارات الـ API والجودة)  
-> **المهندسة أماني إبراهيم عرفة** — تطوير تراك المنتجات، الربط والتكامل (Integration)، مراجعة الملفات (Audit)، والاختبارات (Tester)
+> **Role:** Back-End Developer (Creator & Owner of Products & Reviews Track), Integration Engineer, Code Auditor & Tester (اختبارات الـ API والجودة)  
+> **المهندسة أماني إبراهيم عرفة** — تصميم وبناء تراك المنتجات والتقييمات بالكامل، الربط والتكامل (Integration)، مراجعة الملفات (Audit)، والاختبارات (Tester)
 
 </div>
 
@@ -19,7 +19,7 @@
 
 ## 👩‍💻 My Technical Role & Scope
 This document outlines my specific engineering responsibilities and technical deliverables in the **E-Commerce Backend (`Core Team 6`)** project:
-- **Products & Reviews Development (`Track 5` – `feature/track-05-products`):** Designed, built, and implemented **8 core files** covering the complete Products and Reviews module.
+- **Products & Reviews Track – Built & Implemented by Me (`Track 5` – `feature/track-05-products`):** Personally architected, coded, and delivered the entire Products and Reviews module across **8 core files**.
 - **System Integration (`Track 11` – `feature/track-11-testing`):** Verified and documented cross-module integration workflows connecting authentication, users, categories, products, cart, orders, and payments across **Tracks 01–10**.
 - **Full-Codebase Audit & Code Review:** Audited all project files across the entire repository (`config/`, `models/`, `controllers/`, `routes/`, `validations/`, `middlewares/`, `utils/`, `index.js`, and `server.js`) and reviewed team Pull Requests to ensure code quality, clean architecture, and security compliance.
 - **Testing / Tester (`Track 11`):** Authored structured QA and testing documentation in `docs/` (`README.md`, `API-Testing.md`, `Integration-Testing.md`) and executed comprehensive API and integration tests across all modules.
@@ -28,12 +28,12 @@ This document outlines my specific engineering responsibilities and technical de
 
 ## 🚀 Detailed Responsibilities
 
-### 1. Products & Reviews Track (`Track 5` – `feature/track-05-products`)
-Built and structured **8 core files** handling the full Products and Reviews lifecycle:
-- **Data Modeling (`models/`):** Designed Product and Review schemas, field constraints, relationships, and automatic rating sync hooks.
-- **Controllers (`controllers/`):** Implemented full CRUD operations, filtering, sorting, pagination, active product search queries, and review/rating calculations.
-- **Routes (`routes/`):** Configured public and protected RESTful endpoints with role-based access control and media upload middleware.
-- **Validations (`validations/`):** Built input validation rules for creating, updating, and querying products and reviews.
+### 1. Products & Reviews Track — Built & Implemented by Me (`Track 5` – `feature/track-05-products`)
+Personally designed, developed, and structured **8 core files** covering the complete Products and Reviews lifecycle from scratch:
+- **Data Modeling (`models/`):** Designed and built the Product and Review schemas, field constraints, relationships, and automatic rating sync hooks.
+- **Controllers (`controllers/`):** Wrote the complete business logic including full CRUD operations, filtering, sorting, pagination, active product search queries, and review/rating calculations.
+- **Routes (`routes/`):** Built and configured public and protected RESTful endpoints with role-based access control and media upload middleware.
+- **Validations (`validations/`):** Created strict input validation rules for creating, updating, and querying products and reviews.
 
 ### 2. Full-Repository Audit & Code Review (`All Tracks 01–11`)
 Conducted a comprehensive file-by-file audit across the repository and reviewed team Pull Requests:
@@ -66,7 +66,7 @@ Executed end-to-end API testing and cross-module integration verification, docum
 | Track | Module / Scope | Engineering Work | Status |
 | :--- | :--- | :--- | :--- |
 | **Tracks 01 – 04** | Core Setup, Authentication, Users & Categories | Full file audit, API testing & integration verification | ✅ Audited & Tested |
-| **Track 05** | Products & Reviews | Module development (8 files), code audit & API/integration testing | ✅ Built & Tested |
+| **Track 05** | Products & Reviews | **Built & implemented by me (8 core files)**, code audit & API/integration testing | ✅ Built & Tested |
 | **Tracks 06 – 10** | Cart, Orders, Payments, Coupons & Admin Flows | Full file audit, cross-module integration & endpoint testing | ✅ Audited & Tested |
 | **Track 11** | Integration, Audit & Testing (Tester) | Full QA documentation, audit reports & test execution | ✅ Completed |
 
