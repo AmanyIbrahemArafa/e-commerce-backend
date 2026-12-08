@@ -3,7 +3,10 @@
  * File: controllers/admin.controller.js
  * Track: Track 10 - Analytics & Admin Dashboard
  * Owner: Eithar Ahmed
- * Description: Production-grade controller for admin operations.
+ * Description: Production-grade controller for admin operations including
+ *              dashboard analytics, user management, order management,
+ *              and retrieving active carts and wishlists. Utilizes asyncHandler
+ *              and ApiError for unified error handling across the application.
  * ============================================================================
  */
 
@@ -27,7 +30,7 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
   ]);
   const totalRevenue = revenueResult[0]?.total || 0;
 
-  // 2. حساب معدل النمو
+  // 2. معدل النمو (Growth Rate)
   const now = new Date();
   const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
@@ -54,11 +57,15 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
 
   // 3. عدد الطلبات + إحصائيات الحالات
   const totalOrders = await Order.countDocuments();
+  
   const orderCountsResult = await Order.aggregate([
     { $group: { _id: '$status', count: { $sum: 1 } } }
   ]);
+  
   const orderStatusCounts = {};
-  orderCountsResult.forEach(item => { orderStatusCounts[item._id] = item.count; });
+  orderCountsResult.forEach(item => {
+    orderStatusCounts[item._id] = item.count;
+  });
 
   // 4. أفضل 5 منتجات مبيعاً
   const topProducts = await Order.aggregate([
@@ -80,6 +87,7 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
   // 5. إيرادات آخر 7 أيام
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
   const dailyRevenue = await Order.aggregate([
     { $match: { createdAt: { $gte: sevenDaysAgo }, status: 'delivered' } },
     {
@@ -118,6 +126,9 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
 
 // ==================== Users Management ====================
 
+// @desc    Get all users
+// @route   GET /admin/users
+// @access  Admin
 export const getAllUsers = asyncHandler(async (req, res, next) => {
   const query = req.validatedQuery || req.query;
   const page = Math.max(parseInt(query.page) || 1, 1);
@@ -142,6 +153,9 @@ export const getAllUsers = asyncHandler(async (req, res, next) => {
   });
 });
 
+// @desc    Get single user
+// @route   GET /admin/users/:id
+// @access  Admin
 export const getUserById = asyncHandler(async (req, res, next) => {
   const user = await User.findById(req.params.id).select('-password');
   if (!user) {
@@ -150,6 +164,9 @@ export const getUserById = asyncHandler(async (req, res, next) => {
   res.status(200).json({ success: true, data: user });
 });
 
+// @desc    Update user role
+// @route   PATCH /admin/users/:id
+// @access  Admin
 export const updateUser = asyncHandler(async (req, res, next) => {
   const { role } = req.body;
   if (req.params.id === req.user._id.toString()) {
@@ -168,6 +185,9 @@ export const updateUser = asyncHandler(async (req, res, next) => {
   res.status(200).json({ success: true, data: user });
 });
 
+// @desc    Delete user
+// @route   DELETE /admin/users/:id
+// @access  Admin
 export const deleteUser = asyncHandler(async (req, res, next) => {
   if (req.params.id === req.user._id.toString()) {
     throw new ApiError('You cannot delete yourself', 400);
@@ -182,6 +202,9 @@ export const deleteUser = asyncHandler(async (req, res, next) => {
 
 // ==================== Orders Management ====================
 
+// @desc    Get all orders
+// @route   GET /admin/orders
+// @access  Admin
 export const getAllOrders = asyncHandler(async (req, res, next) => {
   const query = req.validatedQuery || req.query;
   const page = Math.max(parseInt(query.page) || 1, 1);
@@ -207,6 +230,9 @@ export const getAllOrders = asyncHandler(async (req, res, next) => {
   });
 });
 
+// @desc    Get single order
+// @route   GET /admin/orders/:id
+// @access  Admin
 export const getOrderById = asyncHandler(async (req, res, next) => {
   const order = await Order.findById(req.params.id)
     .populate({ path: 'user', select: 'username email', strictPopulate: false });
@@ -217,6 +243,9 @@ export const getOrderById = asyncHandler(async (req, res, next) => {
   res.status(200).json({ success: true, data: order });
 });
 
+// @desc    Update order status
+// @route   PATCH /admin/orders/:id/status
+// @access  Admin
 export const updateOrderStatus = asyncHandler(async (req, res, next) => {
   const { status } = req.body;
   
@@ -237,6 +266,9 @@ export const updateOrderStatus = asyncHandler(async (req, res, next) => {
   });
 });
 
+// @desc    Delete order
+// @route   DELETE /admin/orders/:id
+// @access  Admin
 export const deleteOrder = asyncHandler(async (req, res, next) => {
   const order = await Order.findByIdAndDelete(req.params.id);
   if (!order) {
@@ -247,6 +279,9 @@ export const deleteOrder = asyncHandler(async (req, res, next) => {
 
 // ==================== Carts Management ====================
 
+// @desc    Get all carts
+// @route   GET /admin/carts
+// @access  Admin
 export const getAllCarts = asyncHandler(async (req, res, next) => {
   const carts = await Cart.find()
     .populate({ path: 'user', select: 'username email', strictPopulate: false })
@@ -262,6 +297,9 @@ export const getAllCarts = asyncHandler(async (req, res, next) => {
 
 // ==================== Wishlists Management ====================
 
+// @desc    Get all wishlists
+// @route   GET /admin/wishlists
+// @access  Admin
 export const getAllWishlists = asyncHandler(async (req, res, next) => {
   const wishlists = await Wishlist.find()
     .populate({ path: 'user', select: 'username email', strictPopulate: false })
@@ -273,4 +311,3 @@ export const getAllWishlists = asyncHandler(async (req, res, next) => {
     count: wishlists.length,
     data: wishlists
   });
-});
