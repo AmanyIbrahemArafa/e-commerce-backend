@@ -1,38 +1,25 @@
-/**
- * ============================================================================
- * File: middlewares/validator.middleware.js
- * Track: Shared Infrastructure / Validation Layer
- * Owner: Ahmed Ibrahim Mossa (Team Leader)
- * Description: Generic Joi validation middleware supporting `body`, `params`,
- *              and `query` request segments with unified 400 ApiError handling.
- * ============================================================================
- */
-
+import { validationResult } from 'express-validator';
 import ApiError from '../utils/apiError.js';
 
-/**
- * Validates a specified request segment against a Joi schema.
- *
- * @param {import('joi').ObjectSchema} schema - Compiled Joi object schema.
- * @param {'body'|'params'|'query'} [source='body'] - Request property to validate.
- * @returns {import('express').RequestHandler} Express middleware handler.
- */
-const validate = (schema, source = 'body') => (req, _res, next) => {
-  const { error, value } = schema.validate(req[source], {
-    abortEarly: false,
-    stripUnknown: false,
-  });
+const validatorMiddleware = (req, _res, next) => {
+  const errors = validationResult(req);
 
-  if (error) {
-    const formattedErrors = error.details
-      .map((detail) => detail.message.replace(/["]/g, ''))
-      .join(' | ');
+  if (!errors.isEmpty()) {
+    const formattedErrors = errors.array().map((err) => ({
+      field: err.path || err.param,
+      message: err.msg,
+    }));
 
-    return next(new ApiError(`Validation failed: ${formattedErrors}`, 400));
+    const message = formattedErrors.map((e) => e.message).join(', ');
+    
+    // تمرير الرسالة المجمعة + تفاصيل الحقول لو حبيت تستخدمها في errorMiddleware
+    const error = new ApiError(message, 400);
+    error.errors = formattedErrors; 
+    
+    return next(error);
   }
 
-  req[source] = value;
-  return next();
+  next();
 };
 
-export default validate;
+export default validatorMiddleware;
