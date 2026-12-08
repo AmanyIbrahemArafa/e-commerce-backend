@@ -6,6 +6,7 @@ import {
   createProduct,
   updateProduct,
   deleteProduct,
+  searchProducts,
 } from '../controllers/product.controller.js';
 
 import {
@@ -25,19 +26,30 @@ const router = express.Router();
 router.use('/:productId/reviews', reviewRouter);
 
 // Public Routes
+// GET /products
 router.get('/', getProducts);
+
+// GET /products/search (must be defined before /:id)
+router.get('/search', searchProducts);
+
+// GET /products/:id
 router.get('/:id', getProductValidator, getProduct);
 
 // Protected Admin Routes for Products (Create, Update, Delete)
 router.use(protect, allowedTo('admin'));
 
-router
-  .route('/')
+router.route('/')
   .post(uploadMixOfImages, createProductValidator, createProduct);
 
-router
-  .route('/:id')
-  .put(uploadMixOfImages, updateProductValidator, updateProduct)
-  .delete(deleteProductValidator, deleteProduct);
+// PUT /products/update/:id
+router.put(
+  '/update/:id',
+  uploadMixOfImages,
+  updateProductValidator,
+  updateProduct
+);
+
+router.delete('/:id', deleteProductValidator, deleteProduct);
 
 export default router;
+

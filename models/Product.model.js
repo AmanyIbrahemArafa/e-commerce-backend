@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import slugify from 'slugify';
 
+// Define the Product Schema
 const productSchema = new mongoose.Schema(
   {
     name: {
@@ -14,6 +15,14 @@ const productSchema = new mongoose.Schema(
     slug: {
       type: String,
       lowercase: true,
+    },
+
+    sku: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      unique: true,
+      sparse: true,
     },
 
     description: {
@@ -36,13 +45,6 @@ const productSchema = new mongoose.Schema(
     discountPrice: {
       type: Number,
       min: [0, 'Discounted price cannot be negative'],
-      validate: {
-        validator: function (val) {
-          if (val == null || typeof this.get === 'function') return true;
-          return val < this.price;
-        },
-        message: 'Discount price must be lower than regular price',
-      },
     },
 
     stock: {
@@ -91,14 +93,14 @@ const productSchema = new mongoose.Schema(
       ref: 'Brand',
     },
 
-    ratingsAverage: {
+    averageRating: {
       type: Number,
-      min: [0, 'Rating cannot be less than 0'],
+      min: [1, 'Rating must be at least 1'],
       max: [5, 'Rating cannot exceed 5'],
-      default: 0,
+      default: 1,
     },
 
-    ratingsQuantity: {
+    numReviews: {
       type: Number,
       default: 0,
     },
@@ -125,6 +127,7 @@ const productSchema = new mongoose.Schema(
   }
 );
 
+// Mongoose Pre-save hook to generate slug automatically from name
 productSchema.pre('save', function (next) {
   if (this.isModified('name')) {
     this.slug = slugify(this.name, { lower: true, strict: true });
@@ -132,56 +135,10 @@ productSchema.pre('save', function (next) {
   next();
 });
 
-productSchema.pre('findOneAndUpdate', function (next) {
-  const update = this.getUpdate();
-  if (!update) return next();
+// Create an index for product price and averageRating
+productSchema.index({ price: 1, averageRating: -1 });
 
-  const name = update.name ?? update.$set?.name;
-  if (name) {
-    const slug = slugify(name, { lower: true, strict: true });
-    if (update.$set) {
-      update.$set.slug = slug;
-    } else {
-      update.slug = slug;
-    }
-  }
-  next();
-});
-
-productSchema.statics.calcAverageRating = async function (productId) {
-  const Review = mongoose.model('Review');
-  const objectId =
-    typeof productId === 'string'
-      ? new mongoose.Types.ObjectId(productId)
-      : productId;
-
-  const stats = await Review.aggregate([
-    { $match: { product: objectId } },
-    {
-      $group: {
-        _id: '$product',
-        nRating: { $sum: 1 },
-        avgRating: { $avg: '$rating' },
-      },
-    },
-  ]);
-
-  if (stats.length > 0) {
-    const avg = Math.min(5, Math.max(0, Math.round(stats[0].avgRating * 10) / 10));
-    await this.findByIdAndUpdate(productId, {
-      ratingsQuantity: stats[0].nRating,
-      ratingsAverage: avg,
-    });
-  } else {
-    await this.findByIdAndUpdate(productId, {
-      ratingsQuantity: 0,
-      ratingsAverage: 0,
-    });
-  }
-};
-
-productSchema.index({ price: 1, ratingsAverage: -1 });
-
+// Export Product Model
 const Product = mongoose.model('Product', productSchema);
 
 export default Product;
