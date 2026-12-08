@@ -335,6 +335,7 @@ export const getAllWishlists = async (req, res, next) => {
   try {
     const wishlists = await Wishlist.find()
       .populate({ path: 'user', select: 'username email', strictPopulate: false })
+      // ✅ تم التأكد من استخدام 'products' زي ما هو في الموديل
       .populate({ path: 'products', select: 'name price images', strictPopulate: false })
       .sort({ createdAt: -1 });
 

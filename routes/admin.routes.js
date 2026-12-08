@@ -1,6 +1,7 @@
 import express from 'express';
-import { Auth } from '../middlewares/auth.middleware.js';
-import { adminOnly } from '../middlewares/role.middleware.js';
+
+import { protect, allowedTo } from '../middlewares/auth.middleware.js'; 
+
 import { 
   getDashboardStats, 
   getAllUsers, 
@@ -17,9 +18,8 @@ import {
 
 const router = express.Router();
 
-// تأمين المسارات
-router.use(Auth);
-router.use(adminOnly);
+// ✅ توحيد الحماية بناءً على طلب المراجعة
+router.use(protect, allowedTo('admin'));
 
 router.get('/dashboard', getDashboardStats);
 router.get('/users', getAllUsers);
