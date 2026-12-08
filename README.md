@@ -9,6 +9,7 @@
 [![Audit](https://img.shields.io/badge/Code%20Audit-Full%20Repository%20Review-F59E0B?style=for-the-badge)](#)
 [![Tester](https://img.shields.io/badge/Tester-API%20%26%20QA%20Testing-10B981?style=for-the-badge)](#)
 
+> **Engineer:** Eng. Amany Ibrahim Arafa (`@AmanyIbrahemArafa`)  
 > **Role:** Back-End Developer (Products Track), Integration Engineer, Code Auditor & Tester (اختبارات الـ API والجودة)  
 > **المهندسة أماني إبراهيم عرفة** — تطوير تراك المنتجات، الربط والتكامل (Integration)، مراجعة الملفات (Audit)، والاختبارات (Tester)
 
@@ -52,4 +53,15 @@ Executed end-to-end API testing and cross-module integration verification, docum
 
 | Track | Module / Scope | Engineering Work | Status |
 | :--- | :--- | :--- | :--- |
-| **Tracks 01 – 04** | Core Setup, Authentication, Users & Categories | Full file audit, API testing & integration verification | ✅
+| **Tracks 01 – 04** | Core Setup, Authentication, Users & Categories | Full file audit, API testing & integration verification | ✅ Audited & Tested |
+| **Track 05** | Products & Reviews | Module development (8 files), code audit & API/integration testing | ✅ Built & Tested |
+| **Tracks 06 – 10** | Cart, Orders, Payments, Coupons & Admin Flows | Full file audit, cross-module integration & endpoint testing | ✅ Audited & Tested |
+| **Track 11** | Integration, Audit & Testing (Tester) | Full QA documentation, audit reports & test execution | ✅ Completed |
+
+---
+
+## 🛠️ Tech Stack & Tools
+- **Backend & Database:** Node.js, Express.js, MongoDB, Mongoose
+- **Authentication & Validation:** JWT, bcryptjs, Joi / express-validator
+- **Media & External Services:** Multer, Cloudinary, Nodemailer, Stripe
+- **Testing, Auditing & Version Control:** Postman, MongoDB Compass, VS Code, Git & GitHub
