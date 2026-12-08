@@ -1,15 +1,15 @@
 # E-Commerce Backend (Core Team 6)
 
 > **Engineer:** Eng. Amany Ibrahim Arafa (`@AmanyIbrahemArafa`)  
-> **Role:** Back-End Developer (Products Track), Integration Engineer, Code Auditor & QA Tester  
-> **المهندسة أماني إبراهيم عرفة** — تطوير تراك المنتجات، الربط والتكامل (Integration)، مراجعة الملفات (Audit)، والاختبارات (Testing)
+> **Role:** Back-End Developer (Products Track), Integration Engineer, Code Auditor & Tester (اختبارات الـ API والجودة)  
+> **المهندسة أماني إبراهيم عرفة** — تطوير تراك المنتجات، الربط والتكامل (Integration)، مراجعة الملفات (Audit)، والاختبارات (Tester)
 
 ## 👩‍💻 My Technical Role & Scope
 This document outlines my specific engineering responsibilities and technical deliverables in the **E-Commerce Backend (`Core Team 6`)** project:
 - **Products & Reviews Development (`Track 5` – `feature/track-05-products`):** Designed, built, and implemented **8 core files** covering the complete Products and Reviews module.
 - **System Integration (`Track 11` – `feature/track-11-testing`):** Verified and documented cross-module integration workflows connecting authentication, users, categories, products, cart, orders, and payments across **Tracks 01–10**.
 - **Full-Codebase Audit & Code Review:** Audited all project files across the entire repository (`config/`, `models/`, `controllers/`, `routes/`, `validations/`, `middlewares/`, `utils/`, `index.js`, and `server.js`) and reviewed team Pull Requests to ensure code quality, clean architecture, and security compliance.
-- **API & QA Testing (`Track 11`):** Authored structured QA documentation in `docs/` (`README.md`, `API-Testing.md`, `Integration-Testing.md`) and executed comprehensive endpoint testing across all modules.
+- **Testing / Tester (`Track 11`):** Authored structured QA and testing documentation in `docs/` (`README.md`, `API-Testing.md`, `Integration-Testing.md`) and executed comprehensive API and integration tests across all modules.
 
 ---
 
@@ -28,7 +28,7 @@ Conducted a comprehensive file-by-file audit across the repository and reviewed 
 - **Schemas, Controllers & Routing (`models/`, `controllers/`, `routes/`):** Reviewed data relationships, query optimization, RESTful endpoint structure, and role-based authorization guards.
 - **Validation, Middlewares & Utilities (`validations/`, `middlewares/`, `utils/`):** Audited request validation schemas, JWT authentication flows, error-handling middleware, and third-party integrations (Multer, Cloudinary, Nodemailer, Stripe).
 
-### 3. System Integration & QA Testing (`Track 11` – `feature/track-11-testing`)
+### 3. System Integration & Testing / Tester (`Track 11` – `feature/track-11-testing`)
 Executed end-to-end API testing and cross-module integration verification, documenting all results inside the `docs/` directory:
 - 📄 **[`docs/README.md`](./docs/README.md)** – Documentation index, test status definitions (`Passed`, `Failed`, `Blocked`, `Not Tested`), and evidence policy.
 - 🧪 **[`docs/API-Testing.md`](./docs/API-Testing.md)** – Endpoint-level test cases covering HTTP methods, status codes, validation rules, and verified response payloads.
@@ -36,14 +36,14 @@ Executed end-to-end API testing and cross-module integration verification, docum
 
 ---
 
-## 🧪 Audit, Integration & Testing Coverage (Tracks 01–11)
+## 🧪 Audit, Integration & Tester Coverage (Tracks 01–11)
 
 | Track | Module / Scope | Engineering Work | Status |
 | :--- | :--- | :--- | :--- |
 | **Tracks 01 – 04** | Core Setup, Authentication, Users & Categories | Full file audit, API testing & integration verification | ✅ Audited & Tested |
 | **Track 05** | Products & Reviews | Module development (8 files), code audit & API/integration testing | ✅ Built & Tested |
 | **Tracks 06 – 10** | Cart, Orders, Payments, Coupons & Admin Flows | Full file audit, cross-module integration & endpoint testing | ✅ Audited & Tested |
-| **Track 11** | Integration, Audit & Quality Assurance | Full QA documentation, audit reports & test execution | ✅ Completed |
+| **Track 11** | Integration, Audit & Testing (Tester) | Full QA documentation, audit reports & test execution | ✅ Completed |
 
 ---
 
