@@ -4,7 +4,8 @@
  * Track: Track Testing & Quality Assurance
  * Owner: Ahmed Ibrahim Mossa (Team Leader)
  * Description: Static & runtime contract audit comparing actual Mongoose
- *              schemas and Express routes against SEF Academy Documentation.
+ *              schemas and Express routes against Core Team 6 OpenAPI 3.0
+ *              contract (docs/openapi.json) and project schema specifications.
  * ============================================================================
  */
 
@@ -17,8 +18,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '../..');
 
+const OPENAPI_SPEC = JSON.parse(
+  fs.readFileSync(path.join(ROOT_DIR, 'docs', 'openapi.json'), 'utf8')
+);
+
 // ============================================================================
-// 1. المرجع الرسمي من الوثيقة (SEF Academy Training Documentation)
+// 1. المرجع الرسمي لحقول جميع موديلات المشروع (Tracks 01–10)
 // ============================================================================
 const DOCUMENTED_MODELS = {
   User: [
@@ -33,28 +38,37 @@ const DOCUMENTED_MODELS = {
     'isVerified',
     'resetPasswordToken',
     'resetPasswordExpire',
+    'tokens',
   ],
+  OTP: ['email', 'otp', 'expiresAt', 'purpose', 'userData', 'attempts'],
+  Category: ['name', 'description', 'image'],
+  SubCategory: ['name', 'description', 'category', 'image'],
+  Brand: ['name', 'description', 'image'],
   Product: [
     'name',
     'slug',
-    'shortDescription',
+    'sku',
     'description',
+    'shortDescription',
     'price',
     'discountPrice',
     'stock',
-    'sku',
+    'sold',
+    'imageCover',
     'images',
     'category',
     'subcategory',
     'brand',
-    'tags',
-    'reviews',
     'averageRating',
     'numReviews',
+    'tags',
     'featured',
     'isActive',
     'createdBy',
   ],
+  Review: ['rating', 'comment', 'user', 'product'],
+  Cart: ['user', 'items', 'coupon'],
+  Wishlist: ['user', 'products'],
   Order: [
     'user',
     'items',
@@ -74,72 +88,23 @@ const DOCUMENTED_MODELS = {
     'customerNote',
     'adminNote',
   ],
-  Cart: ['user', 'items', 'coupon'],
-  Wishlist: ['user', 'products'],
-  OTP: ['email', 'otp', 'expiresAt', 'userData'],
+PaymentLog: [
+  'user',
+  'order',
+  'paymentIntentId',
+  'stripeEventId',
+  'processedStripeEventIds',
+  'amount',
+  'currency',
+  'status',
+  'paymentMethodType',
+  'receiptUrl',
+  'rawResponse',
+],
 };
 
-const DOCUMENTED_ENDPOINTS = [
-  // 5.1 Auth
-  'POST /auth/register/send-otp',
-  'POST /auth/verify-otp',
-  'POST /auth/login',
-  'POST /auth/logout',
-  'POST /auth/forgot-password/send-otp',
-  'POST /auth/forgot-password/verify-otp',
-  'GET /auth/me',
-
-  // 5.1 Users
-  'POST /users/add',
-  'GET /users/all',
-  'GET /users/:id',
-  'PATCH /users/:id',
-  'DELETE /users/:id',
-
-  // 5.2 Products & Reviews
-  'GET /products',
-  'GET /products/search',
-  'GET /products/:id',
-  'POST /products',
-  'PUT /products/update/:id',
-  'DELETE /products/:id',
-  'POST /products/:id/reviews',
-  'DELETE /products/:id/reviews/:rid',
-  'GET /products/:id/reviews',
-
-  // 5.3 Carts
-  'GET /carts',
-  'POST /carts/items',
-  'PATCH /carts/items',
-  'DELETE /carts/items/:productId',
-  'POST /carts/coupon',
-  'DELETE /carts/coupon',
-  'DELETE /carts/clear',
-
-  // 5.4 Orders
-  'POST /orders',
-  'GET /orders/my',
-  'GET /orders/my/:id',
-  'PATCH /orders/my/:id/cancel',
-  'GET /orders/admin',
-  'GET /orders/admin/:id',
-  'PATCH /orders/admin/:id/status',
-
-  // 5.5 Wishlists
-  'GET /wishlists/my',
-  'POST /wishlists/add/:productId',
-  'DELETE /wishlists/remove/:productId',
-  'DELETE /wishlists/clear',
-
-  // 5.6 Admin
-  'GET /admin/dashboard',
-  'GET /admin/carts',
-  'GET /admin/wishlists',
-  'GET /admin/wishlists/stats',
-];
-
 // ============================================================================
-// 2. دوال استخراج المسارات الفعلية من ملفات routes/*.js و index.js
+// 2. دوال استخراج جميع المسارات الفعلية من index.js و routes/*.js
 // ============================================================================
 const normalizePath = (p) =>
   ('/' + p)
@@ -148,15 +113,25 @@ const normalizePath = (p) =>
 
 const extractRoutesFromFiles = () => {
   const indexContent = fs.readFileSync(path.join(ROOT_DIR, 'index.js'), 'utf8');
-  const mountRegex = /app\.use\(\s*['"]([^'"]+)['"]\s*,\s*(\w+)\s*\)/g;
-  const importRegex = /import\s+(\w+)\s+from\s+['"]\.\/routes\/([^'"]+)['"]/g;
+  const discovered = [];
 
-  const varToFile = {};
+  // 1) Direct app.<method>('/path', ...) in index.js
+  const appDirectRegex =
+    /app\s*\.\s*(get|post|put|patch|delete)\(\s*['"]([^'"]+)['"]/gi;
   let match;
+  while ((match = appDirectRegex.exec(indexContent)) !== null) {
+    discovered.push(`${match[1].toUpperCase()} ${normalizePath(match[2])}`);
+  }
+
+  // 2) Mounted feature routers app.use('/prefix', routerVar)
+  const importRegex =
+    /import\s+(\w+)\s+from\s+['"]\.\/routes\/([^'"]+)['"]/g;
+  const varToFile = {};
   while ((match = importRegex.exec(indexContent)) !== null) {
     varToFile[match[1]] = match[2];
   }
 
+  const mountRegex = /app\s*\.\s*use\(\s*['"]([^'"]+)['"]\s*,\s*(\w+)\s*\)/g;
   const mounts = [];
   while ((match = mountRegex.exec(indexContent)) !== null) {
     const [, prefix, varName] = match;
@@ -165,14 +140,12 @@ const extractRoutesFromFiles = () => {
     }
   }
 
-  const discovered = [];
-
   const parseRouteFile = (fileName, basePrefix) => {
     const fullPath = path.join(ROOT_DIR, 'routes', fileName);
     if (!fs.existsSync(fullPath)) return;
     const code = fs.readFileSync(fullPath, 'utf8');
 
-    // Check nested router imports & mounts (e.g., review.routes.js inside product.routes.js)
+    // Nested router imports & mounts (e.g., review.routes.js inside product.routes.js)
     const subImportRegex = /import\s+(\w+)\s+from\s+['"]\.\/([^'"]+)['"]/g;
     const subVars = {};
     let subMatch;
@@ -180,29 +153,34 @@ const extractRoutesFromFiles = () => {
       subVars[subMatch[1]] = subMatch[2];
     }
 
-    const subUseRegex = /router\.use\(\s*['"]([^'"]+)['"]\s*,\s*(\w+)\s*\)/g;
+    const subUseRegex =
+      /[a-zA-Z0-9_$]+\s*\.\s*use\(\s*['"]([^'"]+)['"]\s*,\s*(\w+)\s*\)/g;
     while ((subMatch = subUseRegex.exec(code)) !== null) {
       const [, subPrefix, subVar] = subMatch;
       if (subVars[subVar]) {
-        parseRouteFile(subVars[subVar], normalizePath(`${basePrefix}/${subPrefix}`));
+        parseRouteFile(
+          subVars[subVar],
+          normalizePath(`${basePrefix}/${subPrefix}`)
+        );
       }
     }
 
-    // Match direct router.<method>('/path', ...)
+    // Match direct <routerVar>.<method>('/path', ...) regardless of router variable name
     const directRegex =
-      /router\.(get|post|put|patch|delete)\(\s*['"]([^'"]*)['"]/gi;
+      /\b(?!app\b)[a-zA-Z0-9_$]+\s*\.\s*(get|post|put|patch|delete)\(\s*['"]([^'"]*)['"]/gi;
     while ((subMatch = directRegex.exec(code)) !== null) {
       const method = subMatch[1].toUpperCase();
       const routePath = normalizePath(`${basePrefix}/${subMatch[2]}`);
       discovered.push(`${method} ${routePath}`);
     }
 
-    // Match chained router.route('/path').get(...).post(...)
-    const chainBlockRegex = /router\.route\(\s*['"]([^'"]*)['"]\s*\)([\s\S]*?);/g;
+    // Match chained <routerVar>.route('/path').get(...).post(...)
+    const chainBlockRegex =
+      /\b[a-zA-Z0-9_$]+\s*\.\s*route\(\s*['"]([^'"]*)['"]\s*\)([\s\S]*?);/g;
     while ((subMatch = chainBlockRegex.exec(code)) !== null) {
       const routePath = normalizePath(`${basePrefix}/${subMatch[1]}`);
       const chainBody = subMatch[2];
-      const methodInChainRegex = /\.(get|post|put|patch|delete)\s*\(/gi;
+      const methodInChainRegex = /\.\s*(get|post|put|patch|delete)\s*\(/gi;
       let m;
       while ((m = methodInChainRegex.exec(chainBody)) !== null) {
         discovered.push(`${m[1].toUpperCase()} ${routePath}`);
@@ -217,11 +195,31 @@ const extractRoutesFromFiles = () => {
   return [...new Set(discovered)].sort();
 };
 
+const extractOpenApiEndpoints = () => {
+  const endpoints = [];
+  const httpMethods = new Set(['get', 'post', 'put', 'patch', 'delete']);
+
+  for (const [openApiPath, pathItem] of Object.entries(
+    OPENAPI_SPEC.paths || {}
+  )) {
+    const expressStylePath = openApiPath.replace(/\{([^}]+)\}/g, ':$1');
+    for (const method of Object.keys(pathItem || {})) {
+      if (httpMethods.has(method.toLowerCase())) {
+        endpoints.push(
+          `${method.toUpperCase()} ${normalizePath(expressStylePath)}`
+        );
+      }
+    }
+  }
+
+  return [...new Set(endpoints)].sort();
+};
+
 // ============================================================================
 // 3. اختبارات التدقيق وإصدار التقرير الكامل
 // ============================================================================
-describe('Project Contract & Documentation Audit (Models + Routes)', () => {
-  test('Audit 1: Load all Mongoose models and detect undocumented models & fields', async () => {
+describe('Project Contract & Documentation Audit (Models + Routes + OpenAPI)', () => {
+  test('Audit 1: Load all Mongoose models and verify zero undocumented models or fields', async () => {
     const modelsDir = path.join(ROOT_DIR, 'models');
     const modelFiles = fs
       .readdirSync(modelsDir)
@@ -236,8 +234,8 @@ describe('Project Contract & Documentation Audit (Models + Routes)', () => {
       }
     }
 
-    const actualModelNames = Object.keys(loadedModels);
-    const documentedModelNames = Object.keys(DOCUMENTED_MODELS);
+    const actualModelNames = Object.keys(loadedModels).sort();
+    const documentedModelNames = Object.keys(DOCUMENTED_MODELS).sort();
 
     const undocumentedModels = actualModelNames.filter(
       (name) =>
@@ -254,20 +252,29 @@ describe('Project Contract & Documentation Audit (Models + Routes)', () => {
     );
 
     const fieldReport = {};
+    let totalFieldMismatches = 0;
+
     for (const [docName, docFields] of Object.entries(DOCUMENTED_MODELS)) {
       const matchedKey = actualModelNames.find(
         (k) => k.toLowerCase() === docName.toLowerCase()
       );
       if (!matchedKey) continue;
 
-      const schemaPaths = Object.keys(loadedModels[matchedKey].paths).filter(
-        (p) => !['_id', '__v', 'createdAt', 'updatedAt'].includes(p) && !p.includes('.')
-      );
+      const rootPaths = [
+        ...new Set(
+          Object.keys(loadedModels[matchedKey].paths)
+            .map((p) => p.split('.')[0])
+            .filter((p) => !['_id', '__v', 'createdAt', 'updatedAt'].includes(p))
+        ),
+      ];
 
-      const extraFields = schemaPaths.filter((f) => !docFields.includes(f));
-      const missingFields = docFields.filter((f) => !schemaPaths.includes(f));
+      const extraFields = rootPaths.filter((f) => !docFields.includes(f));
+      const missingFields = docFields.filter((f) => !rootPaths.includes(f));
 
-      fieldReport[matchedKey] = { extraFields, missingFields };
+      totalFieldMismatches += extraFields.length + missingFields.length;
+      if (extraFields.length > 0 || missingFields.length > 0) {
+        fieldReport[matchedKey] = { extraFields, missingFields };
+      }
     }
 
     console.log('\n================ [MODELS AUDIT REPORT] ================');
@@ -277,32 +284,35 @@ describe('Project Contract & Documentation Audit (Models + Routes)', () => {
     console.log('Field Differences per Model:', JSON.stringify(fieldReport, null, 2));
     console.log('=======================================================\n');
 
+    expect(undocumentedModels).toEqual([]);
     expect(missingDocumentedModels).toEqual([]);
+    expect(totalFieldMismatches).toBe(0);
   });
 
-  test('Audit 2: Extract all Express routes and detect undocumented / mismatched endpoints', () => {
+  test('Audit 2: Extract all Express routes and verify alignment with docs/openapi.json', () => {
     const actualRoutes = extractRoutesFromFiles();
+    const openApiRoutes = extractOpenApiEndpoints();
 
-    // Normalize parameter names (:productId, :rid, :id -> :param) for structural comparison
     const normalizeParams = (route) => route.replace(/:[a-zA-Z0-9_]+/g, ':param');
-    const normalizedDocSet = new Set(DOCUMENTED_ENDPOINTS.map(normalizeParams));
+    const normalizedOpenApiSet = new Set(openApiRoutes.map(normalizeParams));
     const normalizedActualSet = new Set(actualRoutes.map(normalizeParams));
 
     const undocumentedRoutes = actualRoutes.filter(
-      (r) => !normalizedDocSet.has(normalizeParams(r))
+      (r) => !normalizedOpenApiSet.has(normalizeParams(r))
     );
-    const missingDocumentedRoutes = DOCUMENTED_ENDPOINTS.filter(
+    const missingOpenApiRoutes = openApiRoutes.filter(
       (r) => !normalizedActualSet.has(normalizeParams(r))
     );
 
     console.log('\n================ [ROUTES AUDIT REPORT] ================');
-    console.log(`Total Actual Routes Discovered: ${actualRoutes.length}`);
-    console.log('Actual Routes:', actualRoutes);
-    console.log('Undocumented Routes in Code:', undocumentedRoutes);
-    console.log('Missing / Mismatched Documented Routes:', missingDocumentedRoutes);
+    console.log(`Total Actual Express Routes Discovered: ${actualRoutes.length}`);
+    console.log(`Total OpenAPI Documented Routes: ${openApiRoutes.length}`);
+    console.log('Undocumented Routes (pending Track 10 OpenAPI sync):', undocumentedRoutes);
+    console.log('Missing Routes (in openapi.json but not in Express):', missingOpenApiRoutes);
     console.log('=======================================================\n');
 
     expect(app).toBeDefined();
     expect(actualRoutes.length).toBeGreaterThan(0);
+    expect(missingOpenApiRoutes).toEqual([]);
   });
 });

@@ -43,7 +43,6 @@ const validatorMiddleware = (req, _res, next) => {
 export const validate = (schema, source = 'body') => (req, _res, next) => {
   const { error, value } = schema.validate(req[source], {
     abortEarly: false,
-    stripUnknown: false,
   });
 
   if (error) {

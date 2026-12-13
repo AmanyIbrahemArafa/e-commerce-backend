@@ -44,15 +44,21 @@ const cartSchema = new mongoose.Schema(
     },
     items: { type: [cartItemSchema], default: [] },
     coupon: {
-      code: { type: String, uppercase: true, trim: true },
-      discountType: {
-        type: String,
-        enum: ["percentage", "fixed"],
-      },
-      discountValue: {
-        type: Number,
-        min: 0,
-      },
+      type: new mongoose.Schema(
+        {
+          code: { type: String, uppercase: true, trim: true },
+          discountType: {
+            type: String,
+            enum: ["percentage", "fixed"],
+          },
+          discountValue: {
+            type: Number,
+            min: 0,
+          },
+        },
+        { _id: false }
+      ),
+      default: undefined,
     },
   },
   {
@@ -67,9 +73,14 @@ cartSchema.pre("validate", function () {
   if (!coupon) return;
 
   const hasCouponData =
-    coupon.code || coupon.discountType || coupon.discountValue != null;
+    Boolean(coupon.code) ||
+    Boolean(coupon.discountType) ||
+    coupon.discountValue != null;
 
-  if (!hasCouponData) return;
+  if (!hasCouponData) {
+    this.coupon = undefined;
+    return;
+  }
 
   if (!coupon.code || !coupon.discountType || coupon.discountValue == null) {
     this.invalidate(
@@ -79,17 +90,33 @@ cartSchema.pre("validate", function () {
     return;
   }
 
-  if (coupon.discountType === "percentage" && coupon.discountValue > 100) {
-    this.invalidate(
-      "coupon.discountValue",
-      "Percentage discount cannot exceed 100"
-    );
+  if (coupon.discountValue != null) {
+    const numericDiscount = Number(coupon.discountValue);
+    if (!Number.isFinite(numericDiscount) || numericDiscount < 0) {
+      this.invalidate(
+        "coupon.discountValue",
+        "Discount value must be a non-negative number"
+      );
+      return;
+    }
+
+    if (coupon.discountType === "percentage" && numericDiscount > 100) {
+      this.invalidate(
+        "coupon.discountValue",
+        "Percentage discount cannot exceed 100"
+      );
+      return;
+    }
   }
 });
 
 
 cartSchema.virtual("subtotal").get(function () {
-  return this.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const raw = this.items.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0
+  );
+  return Math.round(raw * 100) / 100;
 });
 
 cartSchema.virtual("discountAmount").get(function () {

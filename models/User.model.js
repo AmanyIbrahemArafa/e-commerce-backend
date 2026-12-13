@@ -75,9 +75,6 @@ const userSchema = mongoose.Schema({
                 type: Boolean,
                 default: false,
             },
-            defaultAddress: {
-                type: Boolean,
-            },
         }
     ],
     wishlist: [

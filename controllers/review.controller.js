@@ -1,3 +1,4 @@
+
 import mongoose from 'mongoose';
 import Review from '../models/review.model.js';
 import Product from '../models/Product.model.js';
@@ -15,6 +16,23 @@ const resolveReviewId = (req, next) => {
   return reviewId;
 };
 
+const ensureProductMatch = (req, review, next) => {
+  const { productId } = req.params;
+  if (!productId) return true;
+
+  if (!isValidObjectId(productId)) {
+    next(new ApiError('Invalid Product ID format', 400));
+    return false;
+  }
+
+  if (review.product.toString() !== productId.toString()) {
+    next(new ApiError('Review does not belong to the specified product', 404));
+    return false;
+  }
+
+  return true;
+};
+
 const getPaginationParams = (query = {}) => {
   const page = Math.max(parseInt(query.page, 10) || 1, 1);
   const limit = Math.min(Math.max(parseInt(query.limit, 10) || 10, 1), 100);
@@ -29,34 +47,6 @@ const recalculateProductRatings = async (productId) => {
 
   if (typeof Review.calcAverageRating === 'function') {
     await Review.calcAverageRating(productId);
-    return;
-  }
-
-  const stats = await Review.aggregate([
-    {
-      $match: {
-        product: new mongoose.Types.ObjectId(productId.toString()),
-      },
-    },
-    {
-      $group: {
-        _id: '$product',
-        numReviews: { $sum: 1 },
-        averageRating: { $avg: '$rating' },
-      },
-    },
-  ]);
-
-  if (stats.length > 0) {
-    await Product.findByIdAndUpdate(productId, {
-      numReviews: stats[0].numReviews,
-      averageRating: Math.round(stats[0].averageRating * 10) / 10,
-    });
-  } else {
-    await Product.findByIdAndUpdate(productId, {
-      numReviews: 0,
-      averageRating: 0,
-    });
   }
 };
 
@@ -147,7 +137,7 @@ export const getAllReviews = asyncHandler(async (req, res, next) => {
 });
 
 // @desc    Get single review by ID
-// @route   GET /reviews/:rid
+// @route   GET /products/:productId/reviews/:id or GET /reviews/:rid
 // @access  Public
 export const getReviewById = asyncHandler(async (req, res, next) => {
   const reviewId = resolveReviewId(req, next);
@@ -161,6 +151,8 @@ export const getReviewById = asyncHandler(async (req, res, next) => {
     return next(new ApiError('Review not found', 404));
   }
 
+  if (!ensureProductMatch(req, review, next)) return;
+
   res.status(200).json({
     success: true,
     data: review,
@@ -168,7 +160,7 @@ export const getReviewById = asyncHandler(async (req, res, next) => {
 });
 
 // @desc    Update user's own review
-// @route   PATCH /reviews/:rid
+// @route   PATCH /products/:productId/reviews/:id or PATCH /reviews/:rid
 // @access  Private (Review Owner)
 export const updateReview = asyncHandler(async (req, res, next) => {
   if (!req.user?._id) {
@@ -183,6 +175,8 @@ export const updateReview = asyncHandler(async (req, res, next) => {
   if (!review) {
     return next(new ApiError('Review not found', 404));
   }
+
+  if (!ensureProductMatch(req, review, next)) return;
 
   if (review.user.toString() !== req.user._id.toString()) {
     return next(new ApiError('You are not authorized to update this review', 403));
@@ -202,7 +196,7 @@ export const updateReview = asyncHandler(async (req, res, next) => {
 });
 
 // @desc    Delete review (Owner or Admin)
-// @route   DELETE /reviews/:rid
+// @route   DELETE /products/:productId/reviews/:id or DELETE /reviews/:rid
 // @access  Private (Review Owner / Admin)
 export const deleteReview = asyncHandler(async (req, res, next) => {
   if (!req.user?._id) {
@@ -217,6 +211,8 @@ export const deleteReview = asyncHandler(async (req, res, next) => {
   if (!review) {
     return next(new ApiError('Review not found', 404));
   }
+
+  if (!ensureProductMatch(req, review, next)) return;
 
   const isOwner = review.user.toString() === req.user._id.toString();
   const isAdmin = req.user.role === 'admin';

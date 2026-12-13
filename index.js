@@ -11,6 +11,9 @@
  * ============================================================================
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
@@ -28,12 +31,15 @@ import wishlistRoutes from './routes/wishlist.routes.js';
 import orderRoutes from './routes/order.routes.js';
 import paymentRoutes from './routes/payment.routes.js';
 import adminRoutes from './routes/admin.routes.js';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const openApiPath = path.join(__dirname, 'docs', 'openapi.json');
 
 const app = express();
+
+// Enable extended query parsing so bracket operators like price[gte] parse cleanly
+app.set('query parser', 'extended');
 
 // Hide Express framework fingerprint header
 app.disable('x-powered-by');
@@ -103,10 +109,6 @@ app.get('/health', (req, res) => {
 // ============================================================================
 // 3.5 Interactive OpenAPI / Swagger Documentation (Core Team 6)
 // ============================================================================
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const openApiPath = path.join(__dirname, 'docs', 'openapi.json');
-
 let cachedOpenApiSpec = null;
 const getOpenApiSpec = () => {
   if (!cachedOpenApiSpec) {
@@ -162,7 +164,6 @@ app.get('/api-docs', (req, res) => {
   </body>
 </html>`);
 });
-
 
 // ============================================================================
 // 4. Feature Routes Mounting (Aligned with Academy & Swagger Contracts)

@@ -9,7 +9,8 @@
  */
 import multer from "multer";
 import { fileTypeFromBuffer } from "file-type";
-import sharp from "sharp"
+import sharp from "sharp";
+import ApiError from "../utils/apiError.js";
 
 const storage = multer.memoryStorage();
 
@@ -21,10 +22,13 @@ const allowedMimeTypes = [
 
 const fileFilter = (req, file, cb) => {
   if (!allowedMimeTypes.includes(file.mimetype)) {
-    return cb(new Error("Only JPEG, PNG, and WebP images are allowed"));
+    return cb(
+      new ApiError("Only JPEG, PNG, and WebP images are allowed", 400),
+      false
+    );
   }
 
-  cb(null, true);
+  return cb(null, true);
 };
 
 const upload = multer({
@@ -32,12 +36,13 @@ const upload = multer({
   fileFilter,
   limits: {
     fileSize: 5 * 1024 * 1024,
-    files:5,
+    files: 5,
   },
 });
+
 const uploadMixOfImages = upload.fields([
-  { name: 'imageCover', maxCount: 1 },
-  { name: 'images', maxCount: 5 },
+  { name: "imageCover", maxCount: 1 },
+  { name: "images", maxCount: 5 },
 ]);
 
 const validateImageContent = async (req, res, next) => {
@@ -55,19 +60,19 @@ const validateImageContent = async (req, res, next) => {
         !allowedMimeTypes.includes(detectedType.mime) ||
         detectedType.mime !== file.mimetype
       ) {
-        return next(new Error("Invalid image content"));
+        return next(new ApiError("Invalid image content", 400));
       }
 
       file.detectedMimeType = detectedType.mime;
 
-     await sharp(file.buffer).rotate().toBuffer();
+      await sharp(file.buffer).rotate().toBuffer();
     }
 
-    next();
+    return next();
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
-export { validateImageContent,uploadMixOfImages };
+export { validateImageContent, uploadMixOfImages };
 export default upload;

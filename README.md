@@ -3,68 +3,83 @@
 
 # Core Team 6 — E-Commerce Backend API
 
-> **Production-Oriented RESTful Backend Service** engineered with **Node.js**, **Express.js**, and **MongoDB (Mongoose)** across **11 specialized tracks** by **Core Team 6**.
+> **Production-Oriented RESTful Backend Service** engineered with **Node.js**, **Express.js**, and **MongoDB (Mongoose)** across **11 specialized engineering tracks** by **Core Team 6**.
 
-| `11` | `41 / 41` | `7` | `10+` |
-| :---: | :---: | :---: | :---: |
-| **Engineering Tracks** | **Passing Tests (Verified)** | **Test Suites** | **Business Domains** |
+<div align="center">
+
+| `11` | `49 / 49` | `10` | `10` | `11` |
+| :---: | :---: | :---: | :---: | :---: |
+| **Engineering Tracks** | **Passing Tests (Verified)** | **Test Suites** | **Mounted API Domains** | **Mongoose Models** |
+
+</div>
+
+
+[![Live API](https://img.shields.io/badge/Live_API-Vercel-000000?style=flat-square&logo=vercel)](https://e-commerce-backend-bay-xi.vercel.app)
+[![Swagger UI](https://img.shields.io/badge/API_Docs-Swagger_UI-85EA2D?style=flat-square&logo=swagger&logoColor=black)](https://e-commerce-backend-bay-xi.vercel.app/api-docs)
+[![OpenAPI 3.0](https://img.shields.io/badge/OpenAPI-3.0.3-6BA539?style=flat-square&logo=openapiinitiative&logoColor=white)](https://e-commerce-backend-bay-xi.vercel.app/openapi.json)
+[![Tests](https://img.shields.io/badge/Jest_%26_Supertest-49%2F49_Passing-2EA44F?style=flat-square&logo=jest)](./tests)
 
 ---
 
 ## Table of Contents
 
-* [1. Project Overview](#1-project-overview)
-* [2. Key Engineering Highlights & Recent Hardening](#2-key-engineering-highlights--recent-hardening)
-* [3. System Architecture & Checkout Flow](#3-system-architecture--checkout-flow)
-* [4. Technology Stack](#4-technology-stack)
-* [5. Repository Structure](#5-repository-structure)
-* [6. Getting Started](#6-getting-started)
-* [7. Environment Variables](#7-environment-variables)
-* [8. API Domain Map, Schemas & Examples](#8-api-domain-map-schemas--examples)
-* [9. Testing & Quality Assurance](#9-testing--quality-assurance)
-* [10. Engineering Collaboration & Release Flow](#10-engineering-collaboration--release-flow)
-* [11. Contributors & Track Ownership](#11-contributors--track-ownership)
-* [12. Documentation Index](#12-documentation-index)
+- [1. Project Overview (By Track)](#1-project-overview-by-track)
+- [2. Key Engineering Highlights & Security Hardening](#2-key-engineering-highlights--security-hardening)
+- [3. System Architecture, Checkout Flow & ER Diagram](#3-system-architecture-checkout-flow--er-diagram)
+- [4. Technology Stack](#4-technology-stack)
+- [5. Repository Structure](#5-repository-structure)
+- [6. Getting Started & Live Deployment](#6-getting-started--live-deployment)
+- [7. Environment Variables](#7-environment-variables)
+- [8. API Domain Map, Schemas & Response Contracts](#8-api-domain-map-schemas--response-contracts)
+- [9. Testing & Quality Assurance](#9-testing--quality-assurance)
+- [10. Engineering Collaboration & Release Flow](#10-engineering-collaboration--release-flow)
+- [11. Contributors & Track Ownership](#11-contributors--track-ownership)
+- [12. Documentation Index](#12-documentation-index)
 
 ---
 
 ## 1. Project Overview
 
-**Core Team 6 — E-Commerce Backend API** provides a modular backend foundation for online storefront and administrative operations across 11 tracks:
+**Core Team 6 — E-Commerce Backend API** provides a modular, production-ready backend foundation for online storefront and administrative operations across **11 specialized tracks**:
 
-* **Authentication & Account Security:** Registration with email OTP staging, OTP verification, JWT authentication, logout handling, forgot/reset password via OTP, authenticated change-password via OTP, and `GET /auth/me`.
-* **Profiles & Address Book:** Authenticated profile updates, extended shipping address persistence, and administrative user management.
-* **Catalog, Media & Reviews:** Category, subcategory, and brand CRUD with Cloudinary media upload/cleanup; product CRUD, search, filtering, sorting, pagination, slug synchronization, and nested reviews with rating recalculation.
-* **Cart, Coupons & Wishlist:** Cart item operations, stock deductions/restorations, coupon discounts, and user wishlists.
-* **Orders, Payments & Admin Operations:** Order creation and cancellation with stock restoration, enforced order status transitions, Stripe `PaymentIntent` and webhook handling (`PaymentLog`), transactional emails, and admin endpoints/aggregations.
+- **Track 01 — Core Infrastructure, Serverless Deployment & API Documentation:** Express middleware pipeline (`server.js`, `index.js`), MongoDB connection lifecycle & graceful shutdown (`config/db.js`), Vercel serverless configuration (`vercel.json`), centralized error handling (`ApiError`, `asyncHandler`, `errorMiddleware`), request validation middleware (`validator.middleware.js`), health endpoints (`/`, `/health`), and interactive OpenAPI 3.0 / Swagger documentation (`/api-docs`, `/openapi.json`).
+- **Track 02 — Authentication & Account Security:** User registration with email OTP staging (`POST /auth/register/send-otp`), OTP verification with HMAC-SHA256 hashing and 3-attempt brute-force lock (`POST /auth/verify-otp`), JWT authentication (`POST /auth/login`), token revocation on logout (`POST /auth/logout`), forgot/reset password via OTP (`POST /auth/forgot-password/send-otp`, `POST /auth/forgot-password/verify-otp`), authenticated change-password via OTP with full session invalidation (`POST /auth/change-password/send-otp`, `PATCH /auth/change-password/verify-otp`), and live user profile retrieval (`GET /auth/me`).
+- **Track 03 — Profiles, Shipping Address Book & User Management:** Self-service profile read/update (`GET /users/profile`, `PATCH /users/profile`), multi-address shipping book (`GET /users/addresses`, `POST /users/addresses`, `PATCH /users/addresses/:addressId`, `DELETE /users/addresses/:addressId`) with `isDefault` normalization and Joi `.unknown(false)` validation, plus administrative user management (`/users/add`, `/users/all`, `/users/:id`).
+- **Track 04 — Media Upload & Catalog Taxonomy:** Category and brand CRUD (`/categories`, `/brands`, plus `SubCategory` model/route architecture) with Multer memory uploads, MIME/magic-byte inspection (`file-type` & `sharp`), Cloudinary streaming, automatic orphan-asset cleanup on failure/replacement/deletion, duplicate name (`409 Conflict`) guards, and referential integrity checks.
+- **Track 05 — Products & Nested Reviews:** Product CRUD (`/products`, `/products/search`, `/products/:id`, `/products/update/:id`), allowlisted query filtering, keyword search, sorting, bounded pagination, automatic `slug` synchronization (`save` & `findOneAndUpdate`), protected computed fields, and nested product reviews (`/products/:productId/reviews`, `/products/:productId/reviews/:id`, `/reviews/:rid`) with one-review-per-user enforcement and automatic `averageRating` / `numReviews` recalculation.
+- **Track 06 — Shopping Cart & Coupons:** Automatic cart initialization (`GET /carts`), item addition/quantity delta updates/removal/clearing (`/carts/items`, `/carts/items/:productId`, `/carts/clear`) with real-time stock reservation/restoration and standalone MongoDB fallback, coupon validation and application (`POST /carts/coupon`, `DELETE /carts/coupon` supporting `SAVE10`, `SAVE20`, `SAVE50`, `SAVE80`, `OFF50`) with automatic revalidation, and dynamic virtual totals (`subtotal`, `discountAmount`, `total`, `itemCount`).
+- **Track 07 — Wishlist Management:** User wishlists (`GET /wishlists/my`, `POST /wishlists/add/:productId`, `DELETE /wishlists/remove/:productId`, `DELETE /wishlists/clear`) with automatic product population (`pre(/^find/)`), duplicate prevention (`400`), and active/existence product guards (`404`).
+- **Track 08 — Orders & Lifecycle State Machine:** Order creation from cart (`POST /orders`) with server-authoritative pricing (subtotal, free shipping `0` for `>= 1000` else `50`, `14%` tax, coupon discount) and cart clearing; customer order listing and cancellation (`GET /orders/my`, `GET /orders/my/:id`, `PATCH /orders/my/:id/cancel`) with stock restoration for `pending` / `confirmed` orders; and admin order oversight (`/orders/admin`, `/orders/admin/:id`, `PATCH /orders/admin/:id/status`) enforcing `AllowedStatusTransitions` and marking cash orders `paid` upon `delivered`.
+- **Track 09 — Stripe Payments & Idempotent Webhooks:** Server-authoritative Stripe checkout (`POST /payment/create-payment-intent`) computing minor-unit amounts from database orders, reusing valid `PaymentIntent`s or cancelling/replacing expired/canceled ones, and persisting sanitized `PaymentLog` audit snapshots; plus raw-body webhook handling (`POST /payment/webhook`) with `Stripe-Signature` verification, atomic event-ID idempotency (`stripeEventId` & `processedStripeEventIds`), and synchronized `Order` / `PaymentLog` updates.
+- **Track 10 — Admin Dashboard & Oversight:** Aggregated admin analytics (`GET /admin/dashboard` returning `totalRevenue`, `growthRate`, `totalOrders`, `orderStatusCounts`, `topProducts`, `dailyRevenue`, `recentOrders`, and `totalCustomers`) alongside paginated administrative oversight endpoints (`GET /admin/users`, `GET /admin/users/:id`, `PATCH /admin/users/:id`, `DELETE /admin/users/:id`, `GET /admin/orders`, `GET /admin/orders/:id`, `PATCH /admin/orders/:id/status`, `DELETE /admin/orders/:id`, `GET /admin/carts`, `GET /admin/wishlists`) with `role` and `from`/`to` date filters and self-action guards.
+- **Track 11 — Quality Assurance Documentation & Automated Test Suite:** Comprehensive QA documentation (`docs/README.md`, `docs/API-Testing.md`, `docs/Integration-Testing.md`) paired with a verified 10-suite / 49-test Jest + Supertest integration and static/runtime contract-audit test suite (`tests/`).
 
 ---
 
-## 2. Key Engineering Highlights & Recent Hardening
+## 2. Key Engineering Highlights & Security Hardening
 
 ### Architecture, Serverless Compatibility & Query Pipeline
 
-* Layered **Routes -> Middleware -> Controllers -> Models** architecture with centralized error handling (`ApiError`, `asyncHandler`, and global error middleware).
-* Dual local and Vercel Serverless readiness configured via `vercel.json`, `server.js` (`ensureDatabaseConnected` and graceful shutdown handling), and `config/db.js` (`connectDB` and `disconnectDB` with connection lifecycle listeners).
-* Reusable `ApiFeatures` utility for filtering, sorting, field projection, keyword search, and pagination.
+- **Layered Modularity:** Clean **Routes -> Validation/Auth Middlewares -> Controllers -> Mongoose Models** separation in ES Modules (`"type": "module"`), backed by centralized `ApiError`, `asyncHandler`, and normalized `errorMiddleware` responses.
+- **Dual Local & Vercel Serverless Readiness:** Configured via `vercel.json`, `server.js` (`ensureDatabaseConnected` and graceful shutdown handling), and `config/db.js` (`connectDB` and `disconnectDB` with connection lifecycle listeners).
+- **Hardened Query Pipeline (`ApiFeatures`):** Enforces `ALLOWED_FILTER_FIELDS`, numeric comparison operators (`gte`, `gt`, `lte`, `lt`), escaped regex keyword search across `name`, `description`, and `tags`, field projection, sorting, and bounded pagination (`limit <= 100`).
 
-### Security & User Schema Hardening
+### Authentication, Credential & Input Security
 
-* `password` configured with `select: false` on `User`, hashed with `bcryptjs`, verified via `comparePassword()`, and sanitized via `toJSON()`.
-* Extended address fields persisted on `User.addresses` (`label`, `fullName`, `phone`, `country`, `city`, `street`, `address`, `postalCode`, `isDefault`) and refreshed `GET /auth/me` behavior.
-* JWT and role-based access control (`customer` vs. `admin`) paired with request validation (`joi` / `express-validator`).
+- **Credential Protection:** `User.password` uses `select: false`, `bcryptjs` hashing in `pre('save')` (with `$locals.passwordAlreadyHashed` awareness), `comparePassword()`, and sanitized `toJSON()` stripping `password`, `resetPasswordToken`, `resetPasswordExpire`, and `tokens`.
+- **OTP & Session Controls:** Compound unique `{ email, purpose }` index on `OTP`, MongoDB TTL auto-expiry (`expires: 0`), HMAC-SHA256 OTP hashing, 3-attempt lockout (`429`), rate limiting on OTP dispatch endpoints, single-token removal on logout, and full token revocation (`tokens = []`) on password reset or change.
+- **Strict Payload Validation & Privilege Guards:** Request schemas built with `Joi` (`.unknown(false)`) and `express-validator` (`matchedData` + custom key allowlists) reject unexpected fields and invalid MongoDB ObjectIds (`400 Bad Request`), while admin actions block self-role modification and self-deletion.
 
-### Data Integrity & Standalone MongoDB Compatibility
+### Data Integrity, Transactions & Media Reliability
 
-* **Order Status vs. Payment Status:** Order fulfillment lifecycle (`status`: e.g. `pending`, `confirmed`, `processing`, `shipped`, `delivered`, `cancelled`, `returned`) is tracked separately from payment state (`paymentStatus`: e.g. `pending`, `paid` / `succeeded`, `failed`, `refunded`) according to model definitions.
-* Order creation and cancellation enforce `AllowedStatusTransitions` and restore product stock on cancellation.
-* Cart and order flows use MongoDB transactions when replica sets are available and fall back to non-transactional operations on standalone MongoDB instances during local development and testing. **Note:** Non-transactional standalone fallback does not provide full multi-document ACID atomicity across separate writes, so controllers validate stock/state upfront and apply compensating/rollback steps on failure or cancellation.
-* Duplicate key errors return `409 Conflict` (e.g., category/brand name conflicts) and invalid ObjectIds return `400 Bad Request`.
+- **Separation of Order & Payment States:** Fulfillment lifecycle (`Order.status`: `pending`, `confirmed`, `processing`, `shipped`, `delivered`, `cancelled`, `returned`) is decoupled from payment state (`Order.paymentStatus`: `pending`, `paid`, `failed`, `refunded`) and individual attempt logs (`PaymentLog.status`: `pending`, `succeeded`, `failed`, `cancelled`, `refunded`), with `AllowedStatusTransitions` enforced before saving.
+- **Transaction & Environment Fallback:** Cart (`cart.controller.js`) and order (`order.controller.js`) flows execute inside Mongoose sessions/transactions when supported and fall back to non-transactional operations when transactions are unavailable in the environment, with upfront validation and compensating stock-restoration safeguards.
+- **Cloudinary Media Lifecycle:** Uploaded images pass Multer size/MIME checks (`5MB`, `JPEG`/`PNG`/`WebP`), magic-byte inspection (`file-type`), and `sharp` verification before streaming to Cloudinary, with automatic asset cleanup if DB persistence fails or when images/products/categories/brands are updated or deleted.
 
 ### Product Slugs, Reviews & Payment Reliability
 
-* Product `slug` generation and synchronization on name updates, plus review rating recalculation (`averageRating` and `numReviews`) when reviews are added or deleted.
-* Stripe `PaymentIntent` creation separated from raw-body webhook handling, using `PaymentLog` and event tracking to prevent duplicate processing of repeated webhook deliveries.
+- **Catalog & Review Consistency:** Product `slug` generation and synchronization on name updates (`pre('save')` and `pre('findOneAndUpdate')`), protection of computed/ownership fields (`sold`, `averageRating`, `numReviews`, `createdBy`) on create/update, Cloudinary image upload/cleanup on product create/update/delete, and review rating recalculation (`averageRating` and `numReviews`) across review create, update, and delete with product-ownership and review-author/admin guards.
+- **Idempotent Stripe Payments:** Server-computed minor-unit charges with `PaymentIntent` reuse or cancellation/replacement before creating a new intent, paired with raw-body webhook signature verification and atomic event-ID claiming (`stripeEventId` & `processedStripeEventIds`) on `PaymentLog`.
 
 ---
 
@@ -74,16 +89,18 @@
 
 ```mermaid
 flowchart LR
-    Client["Client Apps<br/>(Storefront / Admin)"] --> Express["Express App (index.js / server.js)<br/>CORS · Morgan · Raw Webhook · Validation · Auth/Role"]
-    Express --> Routes["Feature Routes<br/>(/auth, /users, /categories, /subcategories, /brands,<br/>/products, /carts, /wishlists, /orders, /payment, /admin)"]
-    Routes --> Controllers["Controllers & Services<br/>(Business Logic & Error Handling)"]
-    Controllers --> Models["Mongoose Models<br/>(User, Product, Order, Cart, Wishlist, OTP,<br/>Category, SubCategory, Brand, Review, PaymentLog)"]
-    Models --> MongoDB[("MongoDB<br/>(Collections & Indexes)")]
+    Client["Client Apps<br/>(Storefront / Admin)"] --> Express["Express App (index.js / server.js)<br/>CORS · Morgan · Raw Webhook · errorMiddleware"]
+    Express --> Routes["Mounted Feature Routes<br/>(/auth, /users, /categories, /brands,<br/>/products + nested /reviews, /reviews,<br/>/carts, /wishlists, /orders, /payment, /admin)"]
+    Routes --> Guards["Middlewares<br/>(protect · allowedTo · upload · Joi/express-validator)"]
+    Guards --> Controllers["Controllers & Utils<br/>(Business Logic · ApiFeatures · ApiError · asyncHandler)"]
+    Controllers --> Models["Mongoose Models<br/>(User, Product, Order, Cart, Wishlist, OTP,<br/>Category, SubCategory*, Brand, Review, PaymentLog)"]
+    Models --> MongoDB[("MongoDB<br/>(Collections, Indexes & Transactions)")]
     Controllers --> Stripe["Stripe API & Webhooks"]
     Controllers --> Cloudinary["Cloudinary Media"]
     Controllers --> SMTP["Nodemailer SMTP"]
 
 ```
+*Note: SubCategory model and route module are implemented in the codebase; routes/subCategory.routes.js is not currently mounted in index.js.
 
 ### Order, Payment & Failure/Cancellation Flow
 
@@ -95,35 +112,42 @@ sequenceDiagram
     participant DB as MongoDB
     participant S as Stripe
 
-    U->>API: POST /orders (from cart or items)
-    API->>DB: Validate stock & pricing, create Order (status: pending), adjust stock
+    U->>API: POST /orders (from cart)
+    API->>DB: Validate stock & pricing, create Order (status: pending, paymentStatus: pending), adjust stock & clear cart
     DB-->>API: Order persisted (201 Created)
     API-->>U: 201 Created (Order details)
 
     alt Stripe Payment Path
         U->>API: POST /payment/create-payment-intent (orderId)
-        API->>S: Create PaymentIntent
+        API->>DB: Verify order ownership & eligibility (stripe, not paid/cancelled/refunded)
+        API->>S: Reuse valid PaymentIntent or cancel/replace & create new one
         S-->>API: clientSecret & paymentIntentId
+        API->>DB: Record attempt in PaymentLog (status: pending)
         API-->>U: PaymentIntent payload
 
-        S->>API: POST /payment/webhook (raw body + signature)
-        API->>DB: Verify signature & check idempotency (PaymentLog)
+        S->>API: POST /payment/webhook (raw body + stripe-signature)
+        API->>DB: Verify signature & atomically claim event ID in PaymentLog
         alt Duplicate event
-            DB-->>API: Skip duplicate side effect
+            DB-->>API: Already processed (idempotent skip)
             API-->>S: 200 OK
-        else Payment succeeded
-            DB-->>API: Mark paymentStatus paid/succeeded & log event
+        else payment_intent.succeeded
+            DB-->>API: Update PaymentLog (succeeded) & Order (paymentStatus: paid, paidAt, transactionId)
             API-->>S: 200 OK
-        else Payment failed
-            DB-->>API: Mark paymentStatus failed & log event (order stays pending/cancellable - stock restored if cancelled)
+        else payment_intent.payment_failed
+            DB-->>API: Update PaymentLog (failed) & Order (paymentStatus: failed if not paid)
             API-->>S: 200 OK
         end
+    else Cash Order Delivery
+        U->>API: PATCH /orders/admin/:id/status (status: delivered)
+        API->>DB: Validate AllowedStatusTransitions & mark cash pending order paid (paidAt)
+        DB-->>API: Order updated (200 OK)
+        API-->>U: 200 OK
     end
 
     opt Order Cancellation
         U->>API: PATCH /orders/my/:id/cancel (or admin status update)
         API->>DB: Validate AllowedStatusTransitions & restore product stock
-        DB-->>API: Order marked cancelled & stock restored
+        DB-->>API: Order marked cancelled (cancelledAt) & stock restored
         API-->>U: 200 OK
     end
 
@@ -133,16 +157,18 @@ sequenceDiagram
 
 ```mermaid
 erDiagram
-    USER ||--o| CART : "owns"
-    USER ||--o| WISHLIST : "owns"
-    USER ||--o{ ORDER : "places"
-    USER ||--o{ REVIEW : "writes"
-    CATEGORY ||--o{ SUBCATEGORY : "contains"
-    CATEGORY ||--o{ PRODUCT : "classifies"
-    SUBCATEGORY ||--o{ PRODUCT : "refines"
-    BRAND ||--o{ PRODUCT : "brands"
-    PRODUCT ||--o{ REVIEW : "receives"
-    ORDER ||--o{ PAYMENTLOG : "records"
+    USER ||--o| CART : "owns (1:1)"
+    USER ||--o| WISHLIST : "owns (1:1)"
+    USER ||--o{ ORDER : "places (1:N)"
+    USER ||--o{ REVIEW : "writes (1:N)"
+    USER ||--o{ PRODUCT : "creates (1:N)"
+    USER ||--o{ PAYMENTLOG : "initiates (1:N)"
+    CATEGORY ||--o{ SUBCATEGORY : "contains (1:N)"
+    CATEGORY ||--o{ PRODUCT : "classifies (1:N)"
+    SUBCATEGORY ||--o{ PRODUCT : "refines (0..1:N)"
+    BRAND ||--o{ PRODUCT : "brands (0..1:N)"
+    PRODUCT ||--o{ REVIEW : "receives (1:N)"
+    ORDER ||--o{ PAYMENTLOG : "records (1:N)"
 
 ```
 
@@ -154,10 +180,11 @@ erDiagram
 | --- | --- |
 | **Runtime & Web Framework** | Node.js (ES Modules), Express.js |
 | **Database & ODM** | MongoDB, Mongoose |
-| **Auth & Security** | `jsonwebtoken`, `bcryptjs`, `cors`, `morgan` |
-| **Validation** | `joi`, `express-validator` |
-| **Integrations** | Stripe, Cloudinary, `multer`, `nodemailer` |
-| **Testing** | Jest (`--experimental-vm-modules`), Supertest |
+| **Auth & Security** | `jsonwebtoken`, `bcryptjs`, `express-rate-limit`, `cors`, `morgan` |
+| **Validation & File Inspection** | `joi`, `express-validator`, `sharp`, `file-type` |
+| **Integrations** | `multer`, `nodemailer`, Stripe (`stripe`), Cloudinary (`cloudinary`), `slugify` |
+| **API Documentation** | OpenAPI 3.0.3 (`docs/openapi.json`), Swagger UI (`swagger-ui-express`) |
+| **Testing & QA** | Jest (`--experimental-vm-modules`), Supertest |
 
 ---
 
@@ -171,6 +198,7 @@ ecommerce-api/
 │   ├── README.md            # Testing & QA documentation index
 │   ├── API-Testing.md       # Mounted API routes & expected HTTP behavior
 │   ├── Integration-Testing.md # Cross-module integration scenarios & isolation notes
+│   ├── openapi.json         # OpenAPI 3.0.3 specification (/openapi.json & /api-docs)
 │   ├── PROJECT_ARCHITECTURE_AND_TECHNICAL_GUIDE.md
 │   └── TEAM_WORKFLOW_AND_GOVERNANCE.md
 ├── middlewares/             # Auth, role, upload, validation & error middlewares
@@ -179,10 +207,10 @@ ecommerce-api/
 ├── tests/                   # Integration and contract audit tests
 │   ├── audit/               # Model and route contract audit
 │   ├── helpers/             # Test DB & authenticated user helpers
-│   ├── integration/         # End-to-end API test suites
+│   ├── integration/         # End-to-end API test suites (Tracks 02–10)
 │   └── setup.js             # Test lifecycle setup
 ├── utils/                   # ApiError, asyncHandler, ApiFeatures, JWT, OTP, mail & media utils
-├── validations/             # Request validation schemas
+├── validations/             # Request validation schemas (Joi & express-validator)
 ├── index.js                 # Express middleware pipeline and route mounting
 ├── server.js                # Entry point, DB guard & server startup
 ├── vercel.json              # Vercel deployment configuration
@@ -196,13 +224,21 @@ ecommerce-api/
 
 ## 6. Getting Started
 
-### Prerequisites
+## Live Production Deployment
 
-* **Node.js** `v18+` (ES Modules)
-* **MongoDB** local standalone instance (`127.0.0.1:27017`) or MongoDB Atlas connection string
+- **Production Base URL:** [https://e-commerce-backend-bay-xi.vercel.app](https://e-commerce-backend-bay-xi.vercel.app)
+- **Health Check Endpoint:** [https://e-commerce-backend-bay-xi.vercel.app/health](https://e-commerce-backend-bay-xi.vercel.app/health)
+- **Interactive API Docs (Swagger UI):** [https://e-commerce-backend-bay-xi.vercel.app/api-docs](https://e-commerce-backend-bay-xi.vercel.app/api-docs)
+- **OpenAPI 3.0 Specification:** [https://e-commerce-backend-bay-xi.vercel.app/openapi.json](https://e-commerce-backend-bay-xi.vercel.app/openapi.json) (`docs/openapi.json` — authored by **Eng. Ahmed Ibrahim Mossa**)
+- **Hosting Platform:** Vercel (Serverless Express Entry)
+- **Database:** MongoDB Atlas (Production Cluster)
 
-### Setup & Run Commands
 
+### Local Setup & Run Commands
+
+* **1- Prerequisites:** Node.js `v18+` (ES Modules) and a MongoDB instance (MongoDB Atlas or local MongoDB server).
+
+* **2- Clone & Configure:** 
 ```bash
 # 1. Clone the repository (defaults to the verified main release branch)
 git clone https://github.com/ahmedmossa/e-commerce-backend.git
@@ -218,35 +254,25 @@ cp .env.example .env
 Copy-Item .env.example .env
 
 ```
+* **3- Run & Verify:**
 
 Check `package.json` for exact scripts in your checkout, and run:
-
 ```bash
-# Development server
+# Development server (nodemon)
 npm run dev
 
-# Start server
+# Production start
 npm start
 
-# Run automated test suite
+# Run full automated test suite (10 suites, 49 tests)
 npm test
 
 ```
-## Live Production Deployment
 
-- **Production Base URL:** [https://e-commerce-backend-bay-xi.vercel.app](https://e-commerce-backend-bay-xi.vercel.app)
-- **Health Check Endpoint:** [https://e-commerce-backend-bay-xi.vercel.app/health](https://e-commerce-backend-bay-xi.vercel.app/health)
-- **Hosting Platform:** Vercel (Serverless Express Entry)
-- **Database:** MongoDB Atlas (Production Cluster)
-
-- **Interactive API Docs (Swagger UI):** [https://e-commerce-backend-bay-xi.vercel.app/api-docs](https://e-commerce-backend-bay-xi.vercel.app/api-docs)
-- **OpenAPI 3.0 Specification:** [https://e-commerce-backend-bay-xi.vercel.app/openapi.json](https://e-commerce-backend-bay-xi.vercel.app/openapi.json) (`docs/openapi.json` — authored by **Eng. Ahmed Ibrahim Mossa**)
-
-
-### Quick Verification
+### Quick production health check
 
 ```bash
-curl [https://e-commerce-backend-bay-xi.vercel.app/health](https://e-commerce-backend-bay-xi.vercel.app/health)
+curl https://e-commerce-backend-bay-xi.vercel.app/health
 ```
 
 For local Stripe webhook testing, forward events using the Stripe CLI to `http://localhost:5000/payment/webhook` with `STRIPE_WEBHOOK_SECRET` configured in `.env`.
@@ -276,24 +302,24 @@ For local Stripe webhook testing, forward events using the Stripe CLI to `http:/
 
 ## 8. API Domain Map, Schemas & Examples
 
-### Core Models
+### Core Mongoose Models (11)
 
-`User`, `Product`, `Order`, `Cart`, `Wishlist`, `OTP`, `Category`, `SubCategory`, `Brand`, `Review`, and `PaymentLog`.
+`User`, `OTP`, `Category`, `SubCategory`, `Brand`, `Product`, `Review`, `Cart`, `Wishlist`, `Order`, and `PaymentLog`.
 
 ### Endpoint Domains
 
 | Domain | Base Path | Access | Key Endpoints & Capabilities |
 | --- | --- | --- | --- |
-| **Health & Root** | `/`, `/health` | `Public` | Root status, health check, `404` and centralized error responses |
+| **Health & Root** | `/`, `/health`, `/openapi.json`, `/api-docs` | `Public` | Root status, health check, OpenAPI 3.0 spec, interactive Swagger UI, `404` and centralized error responses |
 | **Authentication** | `/auth` | `Public` / `Authenticated` | `POST /register/send-otp`, `POST /verify-otp`, `POST /login`, `POST /logout`, `POST /forgot-password/send-otp`, `POST /forgot-password/verify-otp`, `POST /change-password/send-otp`, `PATCH /change-password/verify-otp`, `GET /me` |
 | **Users & Addresses** | `/users` | `Authenticated` / `Admin Only` | `GET /profile`, `PATCH /profile`, `POST/GET/PATCH/DELETE /addresses`, admin user endpoints (`/add`, `/all`, `/:id`) |
 | **Catalog & Brands** | `/categories`, `/brands` *(SubCategory module in codebase)* | `Public` / `Admin Only` | Category & Brand CRUD, Cloudinary media upload/cleanup, and duplicate name (`409`) protection |
-| **Products & Reviews** | `/products`, `/reviews` | `Public` / `Authenticated` / `Admin Only` | `GET /`, `GET /search`, `GET /:id`, admin `POST /`, `PUT /update/:id`, `DELETE /:id`, nested `/:productId/reviews`, and `PATCH/DELETE /reviews/:rid` |
+| **Products & Reviews** | `/products` | `Public` / `Authenticated` / `Admin Only` | `GET /`, `GET /search`, `GET /:id`, admin `POST /`, `PUT /update/:id`, `DELETE /:id`, nested `GET/POST /:productId/reviews`, and `GET/PATCH/DELETE /:productId/reviews/:id` |
 | **Cart** | `/carts` | `Authenticated` | `GET /`, `POST /items`, `PATCH /items`, `DELETE /items/:productId`, `POST/DELETE /coupon`, `DELETE /clear` |
 | **Wishlist** | `/wishlists` | `Authenticated` | `GET /my`, `POST /add/:productId`, `DELETE /remove/:productId`, `DELETE /clear` |
 | **Orders** | `/orders` | `Authenticated` / `Admin Only` | `POST /`, `GET /my`, `GET /my/:id`, `PATCH /my/:id/cancel`, admin `GET /admin`, `GET /admin/:id`, `PATCH /admin/:id/status` |
 | **Payments** | `/payment` | `Authenticated` / `Webhook (Stripe)` | `POST /create-payment-intent`, `POST /webhook` |
-| **Admin** | `/admin` | `Admin Only` | `GET /dashboard`, `GET /users`, `GET /orders`, `GET /carts`, `GET /wishlists` |
+| **Admin** | `/admin` | `Admin Only` | `GET /dashboard`, `GET /users`, `GET/PATCH/DELETE /users/:id`, `GET /orders`, `GET/DELETE /orders/:id`, `PATCH /orders/:id/status`, `GET /carts`, `GET /wishlists` |
 
 ### Sample JSON Responses
 
@@ -319,41 +345,40 @@ For local Stripe webhook testing, forward events using the Stripe CLI to `http:/
 
 ## 9. Testing & Quality Assurance
 
-Run the automated test suite with:
-
+Run the full automated verification suite:
 ```bash
 npm test
 
 ```
 
-- **Verified Release Test Suite:** `41/41` tests passed across `7` suites (`commit 7abf788`, `2026-12-09`) covering all integration flows and schema/route contracts.
-* **Suites:** `auth.test.js`, `users.test.js`, `catalog.test.js`, `products.test.js`, `cart-wishlist.test.js`, `orders-payments-admin.test.js`, and `contract-audit.test.js`.
-
+* **Verified Release Test Suite:** `49/49` tests passed across `10` suites covering all integration flows and schema/route contracts.
+* **Suites:** `auth.test.js`, `users.test.js`, `catalog.test.js`, `products.test.js`, `cart.test.js`, `wishlist.test.js`, `orders.test.js`, `payments.test.js`, `admin.test.js`.
+* **Contract Audit Suite (tests/audit/):** `contract-audit.test.js` (verifies zero undocumented Mongoose models/fields and zero Express vs. `docs/openapi.json` route mismatches)
 ---
 
 ## 10. Engineering Collaboration & Release Flow
 
 * **Modular Track Ownership:** Work is divided across 11 tracks so each module has clear domain responsibility.
-* **Feature Branches & PRs:** Changes are developed on `feature/*` branches and reviewed via Pull Requests.
-* **Centralized Integration (`develop`):** All 11 feature tracks were integrated into `develop`, hardened across modules, and verified with `npm test` (`41/41` passing).
+* **Feature Branches & PRs:** Changes are developed on `feature/track-*` branches and reviewed via Pull Requests.
+* **Centralized Integration (`develop`):** All 11 feature tracks were integrated into `develop`, hardened across modules, and verified with `npm test` (`49/49` passing).
 * **Completed Release Promotion (`develop` -> `staging` -> `main`):** Verified changes on develop are promoted through `staging` to `main` for release and deployment.
 ---
 
 ## 11. Contributors & Track Ownership
 
-| Track | Module Scope | Branch | Contributor | Role |
+| Track | Module Scope | Branch | Contributor | Role & Key Deliverables |
 | --- | --- | --- | --- | --- |
-| **Track 01** | Core Infra, DB, Middlewares, `ApiFeatures` & Integration | `feature/track-01-infra` / `develop` | **Ahmed Ibrahim Mossa** | Team Lead & Integration |
-| **Track 02** | Authentication, OTP & JWT | `feature/track-02-auth` | **Ahmed Samir** | Track Owner |
-| **Track 03** | User Profile & Addresses | `feature/track-03-profile` | **Ahmed Ibrahim Mossa** | Track Owner |
-| **Track 04** | Media Upload, Categories, SubCategories & Brands | `feature/track-04-media` | **Mohamed Abosamra** | Track Owner |
-| **Track 05** | Products CRUD, Search & Reviews | `feature/track-05-products` | **Amani Ibrahim** | Track Owner |
-| **Track 06** | Shopping Cart & Coupons | `feature/track-06-cart` | **Rahma Shoaib** | Track Owner |
-| **Track 07** | Wishlist | `feature/track-07-wishlist` | **Batoul Ahmed** | Track Owner |
-| **Track 08** | Orders & Status Transitions | `feature/track-08-orders` | **Omar Abo El Magd** | Track Owner |
-| **Track 09** | Stripe Payments & Webhooks | `feature/track-09-payments` | **Deema Sameh** | Track Owner |
-| **Track 10** | Admin Dashboard & Controls | `feature/track-10-admin` | **Eithar Ahmed** | Track Owner |
-| **Track 11** | QA Audit Notes & Automated Test Suite | `feature/track-11-testing` / `tests/` | **Amani Ibrahim** & **Ahmed Ibrahim Mossa** | QA Reports & Automated Tests |
+| **Track 01** | Core Infra (`index.js`, `server.js`, `config/db.js`, `vercel.json`), Error & Validation Middlewares, OpenAPI/Swagger & Integration | `feature/track-01-infra` / `develop` | **Eng. Ahmed Ibrahim Mossa** | **Team Lead & Integration Architect** — Express pipeline, Vercel config, DB lifecycle, centralized error/validation middlewares, `docs/openapi.json`, `/api-docs` & `/openapi.json`, PR reviews & release coordination |
+| **Track 02** | Authentication, OTP & JWT | `feature/track-02-auth` | **Eng. Ahmed Samir** | **Track Owner** — `OTP` TTL/HMAC-SHA256 model, registration/login/logout, forgot/reset & authenticated change-password OTP flows, `auth.middleware.js` & `role.middleware.js` |
+| **Track 03** | User Profile, Address Book & Users Management | `feature/track-03-profile` | **Eng. Ahmed Ibrahim Mossa** | **Track Owner** — User profile CRUD, shipping address book with `isDefault` normalization & Joi validation, and `/users` management endpoints |
+| **Track 04** | Media Upload, Categories, SubCategories & Brands | `feature/track-04-media` | **Eng. Mohamed Abosamra** | **Track Owner** — Cloudinary config & streaming helpers, Multer + `file-type`/`sharp` validation, `Category`, `SubCategory`, `Brand` models & CRUD with `409` guards & orphan cleanup |
+| **Track 05** | Products CRUD, Search & Reviews | `feature/track-05-products` | **Eng. Amani Ibrahim** | **Track Owner** — `Product` & `Review` schemas, `ApiFeatures` filtering/search/pagination, product CRUD with `slug` sync & image management, nested reviews & rating recalculation |
+| **Track 06** | Shopping Cart & Coupons | `feature/track-06-cart` | **Eng. Rahma Shoaib** | **Track Owner** — `Cart` schema with virtual totals, stock reservation/restoration, coupon validation/revalidation (`SAVE10`, `SAVE20`, `SAVE50`, `SAVE80`, `OFF50`), and standalone fallback |
+| **Track 07** | Wishlist Management | `feature/track-07-wishlist` | **Eng. Batoul Ahmed** | **Track Owner** — `Wishlist` schema with auto-populated products, `/wishlists` endpoints, duplicate (`400`) and active-product (`404`) guards |
+| **Track 08** | Orders & Status Transitions | `feature/track-08-orders` | **Eng. Omar Abo El Magd** | **Track Owner** — `Order` schema with `AllowedStatusTransitions` & price/timestamp hooks, checkout order creation, customer cancellation with stock restoration, and admin status updates |
+| **Track 09** | Stripe Payments & Webhooks | `feature/track-09-payments` | **Eng. Deema Sameh** | **Track Owner** — `PaymentLog` schema, `PaymentIntent` creation/reuse/cancellation, raw-body webhook signature verification, and atomic event-ID idempotency |
+| **Track 10** | Admin Dashboard & Oversight | `feature/track-10-admin` | **Eng. Eithar Ahmed** | **Track Owner** — `GET /admin/dashboard` aggregation pipelines, paginated user/order/cart/wishlist endpoints with `role` & `from`/`to` filters, and self-action guards |
+| **Track 11** | QA Testing Docs & Automated Verification Suite | `feature/track-11-testing` / `develop` | **Eng. Ahmed Ibrahim Mossa** & **Eng. Amani Ibrahim** | **Eng. Ahmed Ibrahim Mossa:** Automated Jest & Supertest integration and contract audit suite (`tests/`) across per-track suites (`auth.test.js`, `users.test.js`, `catalog.test.js`, `products.test.js`, `cart.test.js`, `wishlist.test.js`, `orders.test.js`, `payments.test.js`, `admin.test.js`) and `tests/audit/contract-audit.test.js` aligned with `docs/openapi.json` and project schemas (`10` suites, `49/49` passing tests). **Eng. Amani Ibrahim:** QA & API/Integration testing reference documentation (`docs/README.md`, `docs/API-Testing.md`, `docs/Integration-Testing.md`). |
 
 ---
 

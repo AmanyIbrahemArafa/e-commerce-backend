@@ -10,7 +10,7 @@
     },
     "x-authoredBy": {
       "name": "Eng. Ahmed Ibrahim Mossa",
-      "role": "Team Lead — Track 01 (Core Infrastructure & Integration)",
+      "role": "Team Lead — Track 01 (Core Infrastructure & Integration) & Track 03 (User Profiles, Address Book & Users Management)",
       "deliverables": [
         "docs/openapi.json",
         "GET /openapi.json",
@@ -38,7 +38,7 @@
   "tags": [
     {
       "name": "Health & Root",
-      "description": "Service status and health check endpoints (x-origin: enhanced, x-track: Track 01 - Core Infra & Deployment)"
+      "description": "Service status, health check, and OpenAPI/Swagger endpoints (x-origin: enhanced, x-track: Track 01 - Core Infra & Deployment)"
     },
     {
       "name": "Authentication",
@@ -46,7 +46,7 @@
     },
     {
       "name": "Users & Addresses",
-      "description": "User profile, shipping address book, and user management endpoints (x-origin: baseline+enhanced, x-track: Track 03 - User Profile & Addresses)"
+      "description": "User profile, shipping address book, and user management endpoints (x-origin: baseline+enhanced, x-track: Track 03 - User Profiles, Address Book & Users Management)"
     },
     {
       "name": "Catalog (Categories & Brands)",
@@ -120,7 +120,7 @@
         }
       },
       "Conflict": {
-        "description": "Duplicate resource conflict (e.g., unique email, category name, or brand name)",
+        "description": "Duplicate resource conflict (e.g., unique email or resource conflict)",
         "content": {
           "application/json": {
             "schema": { "$ref": "#/components/schemas/ErrorResponse" }
@@ -161,32 +161,82 @@
           "public_id": { "type": "string" }
         }
       },
-      "ShippingAddress": {
+      "ShippingAddressInput": {
         "type": "object",
-        "description": "Baseline order shipping snapshot (x-origin: baseline). Extended address book fields (label, street, building, isDefault/defaultAddress) are supported on User.addresses (x-origin: enhanced, x-track: Track 03).",
-        "required": ["fullName", "phone", "country", "city", "address", "postalCode"],
+        "description": "Payload for adding a shipping address in Track 03 (up to 10 addresses per user; extra fields are filtered by controller allowlist).",
+        "required": ["fullName", "phone", "country", "city"],
+        "anyOf": [
+          { "required": ["street"] },
+          { "required": ["address"] }
+        ],
         "properties": {
-          "label": { "type": "string", "example": "Home" },
-          "fullName": { "type": "string", "example": "Ahmed Mossa" },
-          "phone": { "type": "string", "example": "+201000000000" },
-          "country": { "type": "string", "example": "Egypt" },
-          "city": { "type": "string", "example": "Cairo" },
-          "street": { "type": "string", "example": "El-Tahrir St" },
-          "address": { "type": "string", "example": "12 Tahrir St, Apt 4" },
-          "building": { "type": "string", "example": "Building 12" },
-          "postalCode": { "type": "string", "example": "11511" },
+          "label": { "type": "string", "minLength": 2, "maxLength": 40, "example": "Home" },
+          "fullName": { "type": "string", "minLength": 2, "maxLength": 100, "example": "Ahmed Mossa" },
+          "phone": { "type": "string", "pattern": "^[+]?[0-9\\s()-]{7,20}$", "example": "+201012345678" },
+          "country": { "type": "string", "minLength": 2, "maxLength": 80, "example": "Egypt" },
+          "city": { "type": "string", "minLength": 2, "maxLength": 80, "example": "Cairo" },
+          "street": { "type": "string", "minLength": 2, "maxLength": 200, "example": "El-Tahrir St" },
+          "address": { "type": "string", "minLength": 2, "maxLength": 250, "example": "12 Tahrir St, Apt 4" },
+          "postalCode": {
+            "type": "string",
+            "pattern": "^([a-zA-Z0-9\\s-]{3,15}|)$",
+            "nullable": true,
+            "example": "11511",
+            "description": "Matches POSTAL_CODE pattern or empty string (\"\") or null per addAddressSchema."
+          },
           "isDefault": { "type": "boolean", "default": false }
         }
       },
+      "ShippingAddressUpdateInput": {
+        "type": "object",
+        "description": "Accepted partial payload for updating an existing shipping address. At least one allowed field is required; unknown fields are rejected.",
+        "minProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "label": { "type": "string", "minLength": 2, "maxLength": 40, "example": "Work" },
+          "fullName": { "type": "string", "minLength": 2, "maxLength": 100, "example": "Ahmed Mossa" },
+          "phone": { "type": "string", "pattern": "^[+]?[0-9\\s()-]{7,20}$", "example": "+201012345678" },
+          "country": { "type": "string", "minLength": 2, "maxLength": 80, "example": "Egypt" },
+          "city": { "type": "string", "minLength": 2, "maxLength": 80, "example": "Giza" },
+          "street": { "type": "string", "minLength": 2, "maxLength": 200, "example": "Dokki St" },
+          "address": { "type": "string", "minLength": 2, "maxLength": 250, "example": "Building 8, Floor 3" },
+          "postalCode": {
+            "type": "string",
+            "pattern": "^([a-zA-Z0-9\\s-]{3,15}|)$",
+            "nullable": true,
+            "example": "11511",
+            "description": "Matches POSTAL_CODE pattern or empty string (\"\") or null per updateAddressSchema."
+          },
+          "isDefault": { "type": "boolean", "default": false }
+        }
+      },
+      "ShippingAddress": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ShippingAddressInput" },
+          {
+            "type": "object",
+            "properties": {
+              "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d2" },
+              "building": {
+                "type": "string",
+                "nullable": true,
+                "example": "Building 12",
+                "description": "Present in User.addresses schema, not updated via POST or PATCH /users/addresses/:addressId."
+              }
+            }
+          }
+        ]
+      },
       "User": {
         "type": "object",
-        "description": "User model schema (x-origin: baseline+enhanced; password is select: false and stripped in toJSON).",
+        "description": "User representation. Password is select: false and omitted; sensitive auth/reset fields and tokens are stripped by toJSON/sanitizeUser; /users endpoints return id while /auth/me returns _id.",
         "properties": {
+          "id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
           "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
           "username": { "type": "string", "example": "ahmed_mossa" },
           "email": { "type": "string", "format": "email", "example": "ahmed@example.com" },
-          "phone": { "type": "string", "nullable": true },
-          "avatar": { "type": "string", "nullable": true },
+          "phone": { "type": "string", "nullable": true, "example": "+201012345678" },
+          "avatar": { "type": "string", "format": "uri", "nullable": true },
           "role": { "type": "string", "enum": ["customer", "admin"], "default": "customer" },
           "isVerified": { "type": "boolean", "default": false },
           "addresses": {
@@ -196,54 +246,128 @@
           "wishlist": {
             "type": "array",
             "items": { "type": "string" }
+          },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },   
+      "OTP": {
+        "type": "object",
+        "description": "Temporary OTP verification record (Track 02 - Authentication) with compound unique index on (email, purpose) and MongoDB TTL auto-expiry on expiresAt (expires: 0).",
+        "required": ["email", "otp", "expiresAt", "purpose", "userData"],
+        "properties": {
+          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d9" },
+          "email": { "type": "string", "format": "email", "example": "ahmed@example.com" },
+          "otp": { "type": "string", "description": "HMAC-SHA256 hashed 6-digit OTP code" },
+          "expiresAt": { "type": "string", "format": "date-time" },
+          "purpose": {
+            "type": "string",
+            "enum": ["register", "forgotPassword", "changePassword"],
+            "example": "register"
+          },
+          "userData": {
+            "type": "object",
+            "description": "Staged registration payload or target email metadata"
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "default": 0
           }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "description": "Category schema (Track 04 - Media & Categories, Brands) with unique name and Cloudinary image metadata.",
+        "required": ["name", "image"],
+        "properties": {
+          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0e1" },
+          "name": { "type": "string", "example": "Electronics" },
+          "description": { "type": "string", "nullable": true, "example": "Devices and accessories" },
+          "image": { "$ref": "#/components/schemas/CloudinaryImage" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+
+      "Brand": {
+        "type": "object",
+        "description": "Brand schema (Track 04 - Media & Categories, Brands) with unique name and Cloudinary image metadata.",
+        "required": ["name", "image"],
+        "properties": {
+          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0e2" },
+          "name": { "type": "string", "example": "Sony" },
+          "description": { "type": "string", "nullable": true, "example": "Consumer electronics brand" },
+          "image": { "$ref": "#/components/schemas/CloudinaryImage" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "Product": {
         "type": "object",
-        "description": "Product model schema (x-origin: baseline+enhanced; includes slug sync and rating recalculation).",
+        "description": "Product model schema (x-origin: baseline+enhanced; includes slug sync on save and findOneAndUpdate, discountPrice <= price check, and rating fields updated by Review operations).",
+        "required": ["name", "description", "price", "stock", "imageCover", "category"],
         "properties": {
-          "_id": { "type": "string" },
-          "name": { "type": "string" },
-          "slug": { "type": "string" },
-          "sku": { "type": "string", "nullable": true },
-          "description": { "type": "string" },
-          "shortDescription": { "type": "string" },
-          "price": { "type": "number", "minimum": 0 },
-          "discountPrice": { "type": "number", "minimum": 0 },
-          "stock": { "type": "integer", "minimum": 0 },
-          "sold": { "type": "integer", "default": 0 },
-          "imageCover": { "type": "string" },
+          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f1" },
+          "name": { "type": "string", "minLength": 3, "maxLength": 200, "example": "Wireless Noise-Cancelling Headphones" },
+          "slug": { "type": "string", "example": "wireless-noise-cancelling-headphones" },
+          "sku": { "type": "string", "nullable": true, "example": "PROD-NC-001" },
+          "description": { "type": "string", "minLength": 10, "example": "Over-ear wireless headphones with active noise cancellation." },
+          "shortDescription": { "type": "string", "maxLength": 500, "example": "ANC wireless over-ear headphones" },
+          "price": { "type": "number", "minimum": 0, "example": 1500 },
+          "discountPrice": { "type": "number", "minimum": 0, "example": 1200 },
+          "stock": { "type": "integer", "minimum": 0, "default": 0, "example": 25 },
+          "sold": { "type": "integer", "minimum": 0, "default": 0, "example": 0 },
+          "imageCover": { "type": "string", "example": "https://res.cloudinary.com/demo/image/upload/v1/cover.jpg" },
           "images": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/CloudinaryImage" }
           },
-          "category": { "type": "string" },
-          "subcategory": { "type": "string", "nullable": true },
-          "brand": { "type": "string", "nullable": true },
-          "averageRating": { "type": "number", "minimum": 0, "maximum": 5, "default": 0 },
-          "numReviews": { "type": "integer", "default": 0 },
-          "tags": { "type": "array", "items": { "type": "string" } },
+          "category": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0e1" },
+          "subcategory": { "type": "string", "nullable": true, "example": "65f1a2b3c4d5e6f7a8b9c0e3" },
+          "brand": { "type": "string", "nullable": true, "example": "65f1a2b3c4d5e6f7a8b9c0e2" },
+          "averageRating": { "type": "number", "minimum": 0, "maximum": 5, "default": 0, "example": 4.5 },
+          "numReviews": { "type": "integer", "minimum": 0, "default": 0, "example": 2 },
+          "tags": { "type": "array", "items": { "type": "string" }, "example": ["audio", "wireless"] },
           "featured": { "type": "boolean", "default": false },
-          "isActive": { "type": "boolean", "default": true }
+          "isActive": { "type": "boolean", "default": true },
+          "createdBy": { "type": "string", "nullable": true, "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Review": {
+        "type": "object",
+        "description": "Product review schema (Track 05 - Products & Reviews) with unique compound index on (product, user) and automatic product rating recalculation. Populated with user (username, avatar) and product (name, slug) in GET responses.",
+        "required": ["rating", "user", "product"],
+        "properties": {
+          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f9" },
+          "rating": { "type": "integer", "minimum": 1, "maximum": 5, "example": 5 },
+          "comment": { "type": "string", "maxLength": 1000, "example": "Great battery life and sound clarity." },
+          "user": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
+          "product": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f1" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "Cart": {
         "type": "object",
-        "description": "Cart schema with dynamic virtuals (subtotal, discountAmount, total, itemCount) and coupon support.",
+        "description": "Cart schema (Track 06 - Cart & Coupons) with unique user reference, items snapshot, optional coupon sub-document, timestamps, and dynamic virtuals rounded to 2 decimal places (subtotal, discountAmount, total, itemCount).",
+        "required": ["user"],
         "properties": {
-          "_id": { "type": "string" },
-          "user": { "type": "string" },
+          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0a1" },
+          "user": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
           "items": {
             "type": "array",
             "items": {
               "type": "object",
+              "required": ["product", "name", "price", "quantity"],
               "properties": {
-                "product": { "type": "string" },
-                "name": { "type": "string" },
-                "image": { "type": "string" },
-                "price": { "type": "number" },
-                "quantity": { "type": "integer", "minimum": 1 }
+                "product": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f1" },
+                "name": { "type": "string", "example": "Wireless Noise-Cancelling Headphones" },
+                "image": { "type": "string", "example": "https://res.cloudinary.com/demo/image/upload/v1/cover.jpg" },
+                "price": { "type": "number", "minimum": 0, "example": 1200 },
+                "quantity": { "type": "integer", "minimum": 1, "example": 2 }
               }
             }
           },
@@ -251,15 +375,35 @@
             "type": "object",
             "nullable": true,
             "properties": {
-              "code": { "type": "string", "example": "SAVE10" },
-              "discountType": { "type": "string", "enum": ["percentage", "fixed"] },
-              "discountValue": { "type": "number" }
+              "code": { "type": "string", "example": "SAVE10", "description": "Normalized uppercase coupon code" },
+              "discountType": { "type": "string", "enum": ["percentage", "fixed"], "example": "percentage" },
+              "discountValue": { "type": "number", "minimum": 0, "example": 10 }
             }
           },
-          "subtotal": { "type": "number" },
-          "discountAmount": { "type": "number" },
-          "total": { "type": "number" },
-          "itemCount": { "type": "integer" }
+          "subtotal": { "type": "number", "example": 2400 },
+          "discountAmount": { "type": "number", "example": 240 },
+          "total": { "type": "number", "example": 2160 },
+          "itemCount": { "type": "integer", "example": 2 },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Wishlist": {
+        "type": "object",
+        "description": "User wishlist schema (Track 07 - Wishlist) with unique user reference and product references auto-populated on find queries.",
+        "required": ["user"],
+        "properties": {
+          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0b1" },
+          "user": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
+          "products": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f1" },
+                { "$ref": "#/components/schemas/Product" }
+              ]
+            }
+          }
         }
       },
       "Order": {
@@ -316,17 +460,8 @@
             "default": "pending"
           },
           "paymentMethodType": { "type": "string", "nullable": true },
-          "receiptUrl": { "type": "string", "nullable": true }
-        }
-      },
-      "Review": {
-        "type": "object",
-        "properties": {
-          "_id": { "type": "string" },
-          "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
-          "comment": { "type": "string" },
-          "user": { "type": "string" },
-          "product": { "type": "string" }
+          "receiptUrl": { "type": "string", "nullable": true },
+          "rawResponse": { "type": "object", "nullable": true }
         }
       }
     }
@@ -336,11 +471,18 @@
       "get": {
         "tags": ["Health & Root"],
         "summary": "Root API status check",
-        "description": "Returns basic service availability confirmation for Core Team 6 API. Purpose: Quick smoke check on root URL. Benefit: Confirms Express app is mounted and responding.",
+        "description": "Returns basic service availability confirmation for Core Team 6 API.",
         "x-origin": "enhanced",
         "x-track": "Track 01 - Core Infra & Deployment",
         "responses": {
-          "200": { "description": "API running status", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuccessResponse" } } } }
+          "200": {
+            "description": "API running status",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessResponse" }
+              }
+            }
+          }
         }
       }
     },
@@ -348,7 +490,7 @@
       "get": {
         "tags": ["Health & Root"],
         "summary": "Health check endpoint",
-        "description": "Returns health status, runtime environment, and process uptime. Purpose: Operational health monitoring for Vercel/hosting and uptime checks. Benefit: Fast non-intrusive liveness verification.",
+        "description": "Returns service health status, runtime environment, and process uptime.",
         "x-origin": "enhanced",
         "x-track": "Track 01 - Core Infra & Deployment",
         "responses": {
@@ -371,11 +513,39 @@
         }
       }
     },
+    "/openapi.json": {
+      "get": {
+        "tags": ["Health & Root"],
+        "summary": "Raw OpenAPI 3.0 JSON specification",
+        "description": "Serves the parsed docs/openapi.json specification used by Swagger UI.",
+        "x-origin": "enhanced",
+        "x-track": "Track 01 - Core Infra & Deployment",
+        "responses": {
+          "200": { "description": "OpenAPI 3.0 JSON document" },
+          "500": { "description": "Specification unavailable" }
+        }
+      }
+    },
+    "/api-docs": {
+      "get": {
+        "tags": ["Health & Root"],
+        "summary": "Interactive Swagger UI documentation page",
+        "description": "Renders interactive Swagger UI connected to /openapi.json with persistent Bearer JWT authorization.",
+        "x-origin": "enhanced",
+        "x-track": "Track 01 - Core Infra & Deployment",
+        "responses": {
+          "200": {
+            "description": "Swagger UI HTML page",
+            "content": { "text/html": { "schema": { "type": "string" } } }
+          }
+        }
+      }
+    },
     "/auth/register/send-otp": {
       "post": {
         "tags": ["Authentication"],
         "summary": "Register and send verification OTP",
-        "description": "Baseline endpoint (x-origin: baseline, x-track: Track 02). Stages registration data and sends OTP email with rate limiting.",
+        "description": "Baseline endpoint (x-origin: baseline, x-track: Track 02). Validates input, rejects existing emails with 409, stages registration data with hashed OTP in OTP collection, and sends verification OTP email.",
         "x-origin": "baseline",
         "x-track": "Track 02 - Authentication",
         "requestBody": {
@@ -386,10 +556,10 @@
                 "type": "object",
                 "required": ["username", "email", "password"],
                 "properties": {
-                  "username": { "type": "string" },
-                  "email": { "type": "string", "format": "email" },
-                  "password": { "type": "string" },
-                  "phone": { "type": "string" }
+                  "username": { "type": "string", "example": "ahmed_mossa" },
+                  "email": { "type": "string", "format": "email", "example": "ahmed@example.com" },
+                  "password": { "type": "string", "minLength": 8, "maxLength": 30, "example": "Password@123" },
+                  "phone": { "type": "string", "example": "+201012345678" }
                 }
               }
             }
@@ -417,8 +587,8 @@
                 "type": "object",
                 "required": ["email", "otp"],
                 "properties": {
-                  "email": { "type": "string", "format": "email" },
-                  "otp": { "type": "string", "example": "123456" }
+                  "email": { "type": "string", "format": "email", "example": "ahmed@example.com" },
+                  "otp": { "type": "string", "pattern": "^[0-9]{6}$", "example": "123456" }
                 }
               }
             }
@@ -445,8 +615,8 @@
                 "type": "object",
                 "required": ["email", "password"],
                 "properties": {
-                  "email": { "type": "string", "format": "email" },
-                  "password": { "type": "string" }
+                  "email": { "type": "string", "format": "email", "example": "ahmed@example.com" },
+                  "password": { "type": "string", "example": "Password@123" }
                 }
               }
             }
@@ -454,6 +624,7 @@
         },
         "responses": {
           "200": { "description": "Login successful with JWT token" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" }
         }
@@ -485,13 +656,14 @@
               "schema": {
                 "type": "object",
                 "required": ["email"],
-                "properties": { "email": { "type": "string", "format": "email" } }
+                "properties": { "email": { "type": "string", "format": "email", "example": "ahmed@example.com" } }
               }
             }
           }
         },
         "responses": {
           "200": { "description": "OTP dispatch response" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
           "429": { "$ref": "#/components/responses/TooManyRequests" }
         }
       }
@@ -500,6 +672,7 @@
       "post": {
         "tags": ["Authentication"],
         "summary": "Verify OTP and reset password",
+        "description": "Verifies forgot-password OTP, updates user password, and revokes existing session tokens (tokens = []).",
         "x-origin": "baseline",
         "x-track": "Track 02 - Authentication",
         "requestBody": {
@@ -510,9 +683,9 @@
                 "type": "object",
                 "required": ["email", "otp", "newPassword"],
                 "properties": {
-                  "email": { "type": "string", "format": "email" },
-                  "otp": { "type": "string" },
-                  "newPassword": { "type": "string" }
+                  "email": { "type": "string", "format": "email", "example": "ahmed@example.com" },
+                  "otp": { "type": "string", "pattern": "^[0-9]{6}$", "example": "654321" },
+                  "newPassword": { "type": "string", "minLength": 8, "maxLength": 30, "example": "NewStrongPassword@456" }
                 }
               }
             }
@@ -520,7 +693,9 @@
         },
         "responses": {
           "200": { "description": "Password reset successfully" },
-          "400": { "$ref": "#/components/responses/BadRequest" }
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }
         }
       }
     },
@@ -539,14 +714,17 @@
               "schema": {
                 "type": "object",
                 "required": ["currentPassword"],
-                "properties": { "currentPassword": { "type": "string" } }
+                "properties": { "currentPassword": { "type": "string", "example": "Password@123" } }
               }
             }
           }
         },
         "responses": {
           "200": { "description": "OTP sent" },
-          "401": { "$ref": "#/components/responses/Unauthorized" }
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }
         }
       }
     },
@@ -566,8 +744,8 @@
                 "type": "object",
                 "required": ["otp", "newPassword"],
                 "properties": {
-                  "otp": { "type": "string" },
-                  "newPassword": { "type": "string" }
+                  "otp": { "type": "string", "pattern": "^[0-9]{6}$", "example": "112233" },
+                  "newPassword": { "type": "string", "minLength": 8, "maxLength": 30, "example": "ChangedPass@789" }
                 }
               }
             }
@@ -576,7 +754,8 @@
         "responses": {
           "200": { "description": "Password changed" },
           "400": { "$ref": "#/components/responses/BadRequest" },
-          "401": { "$ref": "#/components/responses/Unauthorized" }
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }
         }
       }
     },
@@ -589,7 +768,8 @@
         "x-track": "Track 02 - Authentication",
         "responses": {
           "200": { "description": "Current user record" },
-          "401": { "$ref": "#/components/responses/Unauthorized" }
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
         }
       }
     },
@@ -599,122 +779,284 @@
         "summary": "Get authenticated user profile",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "enhanced",
-        "x-track": "Track 03 - User Profile & Addresses",
-        "responses": { "200": { "description": "Profile retrieved" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+        "x-track": "Track 03 - User Profiles, Address Book & Users Management",
+        "responses": {
+          "200": { "description": "Authenticated user profile retrieved" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       },
       "patch": {
         "tags": ["Users & Addresses"],
         "summary": "Update authenticated user profile",
-        "description": "Updates allowlisted profile fields (username, phone, avatar). Purpose: Provide dedicated self-service profile editing. Benefit: Blocks unauthorized edits to role, email, or verification flags.",
+        "description": "Updates allowlisted profile fields (username, phone, avatar) validated with Joi (.unknown(false)).",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "enhanced",
-        "x-track": "Track 03 - User Profile & Addresses",
+        "x-track": "Track 03 - User Profiles, Address Book & Users Management",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "minProperties": 1,
+                "additionalProperties": false,
                 "properties": {
-                  "username": { "type": "string" },
-                  "phone": { "type": "string", "nullable": true },
-                  "avatar": { "type": "string", "nullable": true }
+                  "username": { "type": "string", "minLength": 2, "maxLength": 60 },
+                  "phone": { 
+                    "type": "string", 
+                    "pattern": "^[+]?[0-9\\s()-]{7,20}$", 
+                    "nullable": true,
+                    "description": "Phone number (7–20 digits/symbols). Accepts null or an empty string (\"\") to clear the field, matching updateProfileSchema."
+                  },
+                  "avatar": { 
+                    "type": "string", 
+                    "format": "uri", 
+                    "nullable": true,
+                    "description": "Valid HTTP/HTTPS URL. Accepts null or an empty string (\"\") to clear the avatar."
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "description": "Profile updated" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+        "responses": {
+          "200": { "description": "Profile updated successfully" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/users/addresses": {
       "get": {
         "tags": ["Users & Addresses"],
-        "summary": "List user shipping addresses",
+        "summary": "List saved shipping addresses for the current user",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "enhanced",
-        "x-track": "Track 03 - User Profile & Addresses",
-        "responses": { "200": { "description": "Addresses list" } }
+        "x-track": "Track 03 - User Profiles, Address Book & Users Management",
+        "responses": {
+          "200": {
+            "description": "Saved addresses list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "results": { "type": "integer", "example": 1 },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/ShippingAddress" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       },
       "post": {
         "tags": ["Users & Addresses"],
         "summary": "Add a shipping address",
-        "description": "Adds a shipping address (up to 10) and normalizes default address selection. Purpose: Support saved checkout addresses. Benefit: Improves repeat checkout UX and keeps default address state consistent.",
+        "description": "Adds up to 10 shipping addresses (requiring fullName, phone, country, city, and at least one of street or address) and normalizes default address selection.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "enhanced",
-        "x-track": "Track 03 - User Profile & Addresses",
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ShippingAddress" } } } },
-        "responses": { "201": { "description": "Address added" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+        "x-track": "Track 03 - User Profiles, Address Book & Users Management",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ShippingAddressInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Address added successfully" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/users/addresses/{addressId}": {
       "patch": {
         "tags": ["Users & Addresses"],
-        "summary": "Update a shipping address",
+        "summary": "Update an existing shipping address",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "enhanced",
-        "x-track": "Track 03 - User Profile & Addresses",
-        "parameters": [{ "name": "addressId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ShippingAddress" } } } },
-        "responses": { "200": { "description": "Address updated" }, "400": { "$ref": "#/components/responses/BadRequest" }, "404": { "$ref": "#/components/responses/NotFound" } }
+        "x-track": "Track 03 - User Profiles, Address Book & Users Management",
+        "parameters": [
+          { "name": "addressId", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ShippingAddressUpdateInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Address updated successfully" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       },
       "delete": {
         "tags": ["Users & Addresses"],
         "summary": "Delete a shipping address",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "enhanced",
-        "x-track": "Track 03 - User Profile & Addresses",
-        "parameters": [{ "name": "addressId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Address deleted" }, "404": { "$ref": "#/components/responses/NotFound" } }
+        "x-track": "Track 03 - User Profiles, Address Book & Users Management",
+        "parameters": [
+          { "name": "addressId", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }
+        ],
+        "responses": {
+          "200": { "description": "Address deleted and default address normalized" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/users/add": {
       "post": {
         "tags": ["Users & Addresses"],
-        "summary": "Create a user (Admin)",
+        "summary": "Create a new user account (Admin)",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
-        "x-track": "Track 03 - User Profile & Addresses",
-        "responses": { "201": { "description": "User created" }, "403": { "$ref": "#/components/responses/Forbidden" }, "409": { "$ref": "#/components/responses/Conflict" } }
+        "x-track": "Track 03 - User Profiles, Address Book & Users Management",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["username", "email", "password"],
+                "properties": {
+                  "username": { "type": "string" },
+                  "email": { "type": "string", "format": "email" },
+                  "password": { "type": "string" },
+                  "phone": { "type": "string" },
+                  "avatar": { "type": "string" },
+                  "role": { "type": "string", "enum": ["customer", "admin"], "default": "customer" },
+                  "isVerified": { "type": "boolean", "default": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "User created successfully" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
       }
     },
     "/users/all": {
       "get": {
         "tags": ["Users & Addresses"],
-        "summary": "List all users (Admin)",
+        "summary": "List all users with pagination, role filter, and keyword search (Admin)",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
-        "x-track": "Track 03 - User Profile & Addresses",
-        "responses": { "200": { "description": "Users list" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+        "x-track": "Track 03 - User Profiles, Address Book & Users Management",
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "role", "in": "query", "schema": { "type": "string", "enum": ["customer", "admin"] } },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Case-insensitive search across username and email" }
+        ],
+        "responses": {
+          "200": { "description": "Paginated users list" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
       }
     },
     "/users/{id}": {
       "get": {
         "tags": ["Users & Addresses"],
-        "summary": "Get user by ID (Admin)",
+        "summary": "Get single user by ID (Admin)",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
-        "x-track": "Track 03 - User Profile & Addresses",
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "User details" }, "404": { "$ref": "#/components/responses/NotFound" } }
+        "x-track": "Track 03 - User Profiles, Address Book & Users Management",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }
+        ],
+        "responses": {
+          "200": { "description": "User details" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       },
       "patch": {
         "tags": ["Users & Addresses"],
-        "summary": "Update user by ID (Owner or Admin)",
+        "summary": "Update user by ID (Account Owner or Admin)",
+        "description": "Owners may update username, phone, and avatar; admins may also update role (cannot change own role) and isVerified. Direct password updates are rejected (400).",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
-        "x-track": "Track 03 - User Profile & Addresses",
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "User updated" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+        "x-track": "Track 03 - User Profiles, Address Book & Users Management",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": false,
+                "properties": {
+                  "username": { "type": "string" },
+                  "phone": { "type": "string" },
+                  "avatar": { "type": "string" },
+                  "role": { 
+                    "type": "string", 
+                    "enum": ["customer", "admin"], 
+                    "description": "Admin-only field (admins cannot modify their own role)." 
+                  },
+                  "isVerified": {
+                    "type": "boolean",
+                    "description": "Admin-only field."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "User updated successfully" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       },
       "delete": {
         "tags": ["Users & Addresses"],
-        "summary": "Delete user by ID (Admin)",
+        "summary": "Delete user by ID (Admin, self-deletion blocked)",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
-        "x-track": "Track 03 - User Profile & Addresses",
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "User deleted" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+        "x-track": "Track 03 - User Profiles, Address Book & Users Management",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }
+        ],
+        "responses": {
+          "200": { "description": "User deleted successfully" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/categories": {
@@ -747,7 +1089,13 @@
             }
           }
         },
-        "responses": { "201": { "description": "Category created" }, "409": { "$ref": "#/components/responses/Conflict" } }
+        "responses": {
+          "201": { "description": "Category created" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
       }
     },
     "/categories/{id}": {
@@ -757,7 +1105,11 @@
         "x-origin": "enhanced",
         "x-track": "Track 04 - Media & Catalog",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Category details" }, "404": { "$ref": "#/components/responses/NotFound" } }
+        "responses": {
+          "200": { "description": "Category details" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       },
       "patch": {
         "tags": ["Catalog (Categories & Brands)"],
@@ -766,7 +1118,28 @@
         "x-origin": "enhanced",
         "x-track": "Track 04 - Media & Catalog",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Category updated" }, "409": { "$ref": "#/components/responses/Conflict" } }
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" },
+                  "description": { "type": "string" },
+                  "image": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Category updated" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
       },
       "delete": {
         "tags": ["Catalog (Categories & Brands)"],
@@ -776,7 +1149,13 @@
         "x-origin": "enhanced",
         "x-track": "Track 04 - Media & Catalog",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Category deleted" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+        "responses": {
+          "200": { "description": "Category deleted" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/brands": {
@@ -793,7 +1172,29 @@
         "security": [{ "bearerAuth": [] }],
         "x-origin": "enhanced",
         "x-track": "Track 04 - Media & Catalog",
-        "responses": { "201": { "description": "Brand created" }, "409": { "$ref": "#/components/responses/Conflict" } }
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "image"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "description": { "type": "string" },
+                  "image": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Brand created" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
       }
     },
     "/brands/{id}": {
@@ -803,7 +1204,11 @@
         "x-origin": "enhanced",
         "x-track": "Track 04 - Media & Catalog",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Brand details" }, "404": { "$ref": "#/components/responses/NotFound" } }
+        "responses": {
+          "200": { "description": "Brand details" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       },
       "patch": {
         "tags": ["Catalog (Categories & Brands)"],
@@ -812,7 +1217,28 @@
         "x-origin": "enhanced",
         "x-track": "Track 04 - Media & Catalog",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Brand updated" }, "409": { "$ref": "#/components/responses/Conflict" } }
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string" },
+                  "description": { "type": "string" },
+                  "image": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Brand updated" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
       },
       "delete": {
         "tags": ["Catalog (Categories & Brands)"],
@@ -821,34 +1247,154 @@
         "x-origin": "enhanced",
         "x-track": "Track 04 - Media & Catalog",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Brand deleted" }, "404": { "$ref": "#/components/responses/NotFound" } }
+        "responses": {
+          "200": { "description": "Brand deleted" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/products": {
       "get": {
         "tags": ["Products & Reviews"],
         "summary": "Get products with filtering, search, sorting, and pagination",
+        "description": "Supports allowlisted filters (category, subcategory, brand, price, discountPrice, averageRating, numReviews, featured, isActive, tags) with numeric comparison operators [gte], [gt], [lte], and [lt], plus escaped regex keyword search, field projection, sorting, and bounded pagination (limit capped at 100).",
         "x-origin": "baseline+enhanced",
         "x-track": "Track 05 - Products & Reviews",
-        "responses": { "200": { "description": "Paginated products list" } }
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "sort", "in": "query", "schema": { "type": "string" }, "description": "Comma-separated fields (defaults to -createdAt)" },
+          { "name": "fields", "in": "query", "schema": { "type": "string" }, "description": "Comma-separated field projection" },
+          { "name": "keyword", "in": "query", "schema": { "type": "string" }, "description": "Case-insensitive regex search across name, description, and tags" },
+          { "name": "category", "in": "query", "schema": { "type": "string" } },
+          { "name": "subcategory", "in": "query", "schema": { "type": "string" } },
+          { "name": "brand", "in": "query", "schema": { "type": "string" } },
+          { "name": "tags", "in": "query", "schema": { "type": "string" }, "description": "Filter by tag value" },
+          { "name": "featured", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "isActive", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "price", "in": "query", "schema": { "type": "number" } },
+          { "name": "discountPrice", "in": "query", "schema": { "type": "number" } },
+          { "name": "averageRating", "in": "query", "schema": { "type": "number" } },
+          { "name": "numReviews", "in": "query", "schema": { "type": "integer" } },
+          { "name": "price[gte]", "in": "query", "schema": { "type": "number" } },
+          { "name": "price[gt]", "in": "query", "schema": { "type": "number" } },
+          { "name": "price[lte]", "in": "query", "schema": { "type": "number" } },
+          { "name": "price[lt]", "in": "query", "schema": { "type": "number" } },
+          { "name": "discountPrice[gte]", "in": "query", "schema": { "type": "number" } },
+          { "name": "discountPrice[gt]", "in": "query", "schema": { "type": "number" } },
+          { "name": "discountPrice[lte]", "in": "query", "schema": { "type": "number" } },
+          { "name": "discountPrice[lt]", "in": "query", "schema": { "type": "number" } },
+          { "name": "averageRating[gte]", "in": "query", "schema": { "type": "number" } },
+          { "name": "averageRating[gt]", "in": "query", "schema": { "type": "number" } },
+          { "name": "averageRating[lte]", "in": "query", "schema": { "type": "number" } },
+          { "name": "averageRating[lt]", "in": "query", "schema": { "type": "number" } },
+          { "name": "numReviews[gte]", "in": "query", "schema": { "type": "integer" } },
+          { "name": "numReviews[gt]", "in": "query", "schema": { "type": "integer" } },
+          { "name": "numReviews[lte]", "in": "query", "schema": { "type": "integer" } },
+          { "name": "numReviews[lt]", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Paginated products list" },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
       },
       "post": {
         "tags": ["Products & Reviews"],
         "summary": "Create a product (Admin)",
+        "description": "Creates a product (requires imageCover via uploaded file or body URL per createProductValidator). In multipart/form-data requests, fields are transmitted as form fields/binaries and coerced/validated according to their schema types (price, discountPrice, stock, featured, isActive, tags). Uploaded cover files are stored on Cloudinary under products/covers and gallery files under products/gallery, with automatic slug generation, protection of computed fields (sold, averageRating, numReviews), and createdBy set from req.user._id.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 05 - Products & Reviews",
-        "responses": { "201": { "description": "Product created" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "description", "price", "stock", "category"],
+                "properties": {
+                  "name": { "type": "string", "minLength": 3, "maxLength": 200 },
+                  "description": { "type": "string", "minLength": 10 },
+                  "shortDescription": { "type": "string", "maxLength": 500 },
+                  "price": { "type": "number", "minimum": 0 },
+                  "discountPrice": { "type": "number", "minimum": 0 },
+                  "stock": { "type": "integer", "minimum": 0 },
+                  "sku": { "type": "string" },
+                  "category": { "type": "string" },
+                  "subcategory": { "type": "string" },
+                  "brand": { "type": "string" },
+                  "tags": { "oneOf": [{ "type": "array", "items": { "type": "string" } }, { "type": "string" }] },
+                  "featured": { "type": "boolean" },
+                  "isActive": { "type": "boolean" },
+                  "imageCover": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Required cover image file (or URL in body) processed via uploadMixOfImages and uploaded to Cloudinary"
+                  },
+                  "images": {
+                    "type": "array",
+                    "items": { "type": "string", "format": "binary" },
+                    "description": "Optional gallery image files (up to 5) uploaded to Cloudinary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Product created" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
       }
     },
     "/products/search": {
       "get": {
         "tags": ["Products & Reviews"],
         "summary": "Search active products",
-        "description": "Searches active products with keyword matching, filters, sorting, and pagination. Purpose: Dedicated storefront search endpoint. Benefit: Returns only active catalog items with safe query parsing.",
+        "description": "Searches active products (isActive: true) with keyword matching, allowlisted filters (including numeric operators [gte], [gt], [lte], [lt] on price, discountPrice, averageRating, and numReviews), sorting, field projection, and pagination. Purpose: Dedicated storefront search endpoint. Benefit: Returns only active catalog items with safe query parsing.",
         "x-origin": "enhanced",
         "x-track": "Track 05 - Products & Reviews",
-        "responses": { "200": { "description": "Matching active products" } }
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "sort", "in": "query", "schema": { "type": "string" } },
+          { "name": "fields", "in": "query", "schema": { "type": "string" } },
+          { "name": "keyword", "in": "query", "schema": { "type": "string" } },
+          { "name": "category", "in": "query", "schema": { "type": "string" } },
+          { "name": "subcategory", "in": "query", "schema": { "type": "string" } },
+          { "name": "brand", "in": "query", "schema": { "type": "string" } },
+          { "name": "tags", "in": "query", "schema": { "type": "string" } },
+          { "name": "featured", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "price", "in": "query", "schema": { "type": "number" } },
+          { "name": "discountPrice", "in": "query", "schema": { "type": "number" } },
+          { "name": "averageRating", "in": "query", "schema": { "type": "number" } },
+          { "name": "numReviews", "in": "query", "schema": { "type": "integer" } },
+          { "name": "price[gte]", "in": "query", "schema": { "type": "number" } },
+          { "name": "price[gt]", "in": "query", "schema": { "type": "number" } },
+          { "name": "price[lte]", "in": "query", "schema": { "type": "number" } },
+          { "name": "price[lt]", "in": "query", "schema": { "type": "number" } },
+          { "name": "discountPrice[gte]", "in": "query", "schema": { "type": "number" } },
+          { "name": "discountPrice[gt]", "in": "query", "schema": { "type": "number" } },
+          { "name": "discountPrice[lte]", "in": "query", "schema": { "type": "number" } },
+          { "name": "discountPrice[lt]", "in": "query", "schema": { "type": "number" } },
+          { "name": "averageRating[gte]", "in": "query", "schema": { "type": "number" } },
+          { "name": "averageRating[gt]", "in": "query", "schema": { "type": "number" } },
+          { "name": "averageRating[lte]", "in": "query", "schema": { "type": "number" } },
+          { "name": "averageRating[lt]", "in": "query", "schema": { "type": "number" } },
+          { "name": "numReviews[gte]", "in": "query", "schema": { "type": "integer" } },
+          { "name": "numReviews[gt]", "in": "query", "schema": { "type": "integer" } },
+          { "name": "numReviews[lte]", "in": "query", "schema": { "type": "integer" } },
+          { "name": "numReviews[lt]", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Matching active products" },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
       }
     },
     "/products/{id}": {
@@ -858,7 +1404,11 @@
         "x-origin": "baseline",
         "x-track": "Track 05 - Products & Reviews",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Product details" }, "404": { "$ref": "#/components/responses/NotFound" } }
+        "responses": {
+          "200": { "description": "Product details" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       },
       "delete": {
         "tags": ["Products & Reviews"],
@@ -867,55 +1417,136 @@
         "x-origin": "baseline+enhanced",
         "x-track": "Track 05 - Products & Reviews",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "204": { "description": "Product deleted" }, "404": { "$ref": "#/components/responses/NotFound" } }
+        "responses": {
+          "204": { "description": "Product deleted" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/products/update/{id}": {
       "put": {
         "tags": ["Products & Reviews"],
         "summary": "Update product by ID (Admin)",
-        "description": "Updates product details, syncs slug when name changes, and manages Cloudinary image additions/removals. Purpose: Match documented update route and keep images/slugs in sync. Benefit: Prevents stale slugs or orphaned product images.",
+        "description": "Updates product details (in multipart/form-data, fields are sent as form fields/binaries and validated/coerced according to their schema types), enforces discountPrice < price against current or updated price, syncs slug when name changes, protects computed/ownership fields (sold, averageRating, numReviews, createdBy), and manages Cloudinary image additions/removals after persistence. Purpose: Match documented update route and keep images/slugs in sync. Benefit: Prevents stale slugs or orphaned product images.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 05 - Products & Reviews",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Product updated" }, "404": { "$ref": "#/components/responses/NotFound" } }
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "minLength": 3, "maxLength": 200 },
+                  "description": { "type": "string", "minLength": 10 },
+                  "shortDescription": { "type": "string", "maxLength": 500 },
+                  "price": { "type": "number", "minimum": 0 },
+                  "discountPrice": { "type": "number", "minimum": 0 },
+                  "stock": { "type": "integer", "minimum": 0 },
+                  "sku": { "type": "string" },
+                  "category": { "type": "string" },
+                  "subcategory": { "type": "string" },
+                  "brand": { "type": "string" },
+                  "tags": { "oneOf": [{ "type": "array", "items": { "type": "string" } }, { "type": "string" }] },
+                  "featured": { "type": "boolean" },
+                  "isActive": { "type": "boolean" },
+                  "removeImages": {
+                    "oneOf": [{ "type": "array", "items": { "type": "string" } }, { "type": "string" }],
+                    "description": "Array or JSON/comma-separated list of public_ids or URLs to remove"
+                  },
+                  "imageCover": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Optional replacement cover image file uploaded to Cloudinary"
+                  },
+                  "images": { "type": "array", "items": { "type": "string", "format": "binary" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Product updated" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/products/{productId}/reviews": {
       "get": {
         "tags": ["Products & Reviews"],
         "summary": "Get reviews for a product",
+        "description": "Retrieves paginated reviews scoped to productId (also supports optional product query filter in getAllReviews).",
         "x-origin": "baseline+enhanced",
         "x-track": "Track 05 - Products & Reviews",
-        "parameters": [{ "name": "productId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Product reviews list" } }
+        "parameters": [
+          { "name": "productId", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } }
+        ],
+        "responses": {
+          "200": { "description": "Product reviews list" },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
       },
       "post": {
         "tags": ["Products & Reviews"],
         "summary": "Add a review to a product",
+        "description": "Creates a review for the specified product (enforces one review per user per product; duplicate review returns 400) and recalculates averageRating and numReviews on the product.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 05 - Products & Reviews",
         "parameters": [{ "name": "productId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "201": { "description": "Review created and product rating recalculated" } }
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["rating"],
+                "properties": {
+                  "rating": { "type": "number", "minimum": 1, "maximum": 5, "example": 5 },
+                  "comment": { "type": "string", "maxLength": 1000, "example": "Solid build quality." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Review created and product rating recalculated" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/products/{productId}/reviews/{id}": {
       "get": {
         "tags": ["Products & Reviews"],
         "summary": "Get a single review",
+        "description": "Retrieves a single review by ID and verifies it belongs to productId when provided.",
         "x-origin": "enhanced",
         "x-track": "Track 05 - Products & Reviews",
         "parameters": [
           { "name": "productId", "in": "path", "required": true, "schema": { "type": "string" } },
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
-        "responses": { "200": { "description": "Review details" }, "404": { "$ref": "#/components/responses/NotFound" } }
+        "responses": {
+          "200": { "description": "Review details" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       },
       "patch": {
         "tags": ["Products & Reviews"],
         "summary": "Update own review",
+        "description": "Updates the authenticated review owner's rating or comment (verifying productId match when provided and ownership) and recalculates product rating.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "enhanced",
         "x-track": "Track 05 - Products & Reviews",
@@ -923,11 +1554,31 @@
           { "name": "productId", "in": "path", "required": true, "schema": { "type": "string" } },
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
-        "responses": { "200": { "description": "Review updated and product rating recalculated" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rating": { "type": "number", "minimum": 1, "maximum": 5 },
+                  "comment": { "type": "string", "maxLength": 1000 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Review updated and product rating recalculated" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       },
       "delete": {
         "tags": ["Products & Reviews"],
         "summary": "Delete review (Owner or Admin)",
+        "description": "Deletes a review (verifying productId match when provided) if caller is the review owner or an admin, then recalculates product rating.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 05 - Products & Reviews",
@@ -935,191 +1586,441 @@
           { "name": "productId", "in": "path", "required": true, "schema": { "type": "string" } },
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
         ],
-        "responses": { "200": { "description": "Review deleted and product rating recalculated" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+        "responses": {
+          "200": { "description": "Review deleted and product rating recalculated" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/carts": {
       "get": {
         "tags": ["Cart & Coupons"],
-        "summary": "Get current user cart",
+        "summary": "Get or initialize current user cart",
+        "description": "Retrieves the authenticated user's cart (creating one automatically if absent) with dynamic virtual totals.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 06 - Cart & Coupons",
-        "responses": { "200": { "description": "User cart with computed totals" } }
+        "responses": {
+          "200": { "description": "User cart retrieved" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
       }
     },
     "/carts/items": {
       "post": {
         "tags": ["Cart & Coupons"],
         "summary": "Add item to cart and reserve stock",
+        "description": "Validates productId and optional quantity (whole integer >= 1, defaults to 1), rejects unknown body fields, atomically reserves stock on active product, adds or increments item using effective price (discountPrice when valid and lower than price), and revalidates coupon.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 06 - Cart & Coupons",
-        "responses": { "201": { "description": "Item added" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["productId"],
+                "additionalProperties": false,
+                "properties": {
+                  "productId": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$", "example": "65f1a2b3c4d5e6f7a8b9c0f1" },
+                  "quantity": { "type": "integer", "minimum": 1, "default": 1, "example": 2 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Item added" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       },
       "patch": {
         "tags": ["Cart & Coupons"],
         "summary": "Update item quantity and adjust stock difference",
+        "description": "Validates productId and quantity (whole integer >= 1), rejects unknown body fields, reserves or restores the delta against active product stock, syncs item snapshot details (price, name, image), and revalidates coupon.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 06 - Cart & Coupons",
-        "responses": { "200": { "description": "Cart updated" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["productId", "quantity"],
+                "additionalProperties": false,
+                "properties": {
+                  "productId": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$", "example": "65f1a2b3c4d5e6f7a8b9c0f1" },
+                  "quantity": { "type": "integer", "minimum": 1, "example": 3 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Cart updated" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/carts/items/{productId}": {
       "delete": {
         "tags": ["Cart & Coupons"],
         "summary": "Remove item from cart and restore stock",
+        "description": "Removes the item from cart, revalidates coupon (clearing it if cart becomes empty), and restores item quantity to product stock.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 06 - Cart & Coupons",
-        "parameters": [{ "name": "productId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Item removed" } }
+        "parameters": [
+          { "name": "productId", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }
+        ],
+        "responses": {
+          "200": { "description": "Item removed" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/carts/coupon": {
       "post": {
         "tags": ["Cart & Coupons"],
         "summary": "Apply discount coupon to cart",
+        "description": "Validates alphanumeric coupon code (3–20 chars, normalized uppercase) and applies a supported coupon (SAVE10, SAVE20, SAVE50, SAVE80, OFF50) on a non-empty cart.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 06 - Cart & Coupons",
-        "responses": { "200": { "description": "Coupon applied" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["code"],
+                "properties": {
+                  "code": { "type": "string", "pattern": "^[a-zA-Z0-9]{3,20}$", "minLength": 3, "maxLength": 20, "example": "SAVE10" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Coupon applied" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
       },
       "delete": {
         "tags": ["Cart & Coupons"],
         "summary": "Remove coupon from cart",
+        "description": "Clears the applied coupon on the user's cart if present (returning 200 even if no coupon is currently set), or returns 404 if the user's cart does not exist.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 06 - Cart & Coupons",
-        "responses": { "200": { "description": "Coupon removed" } }
+        "responses": {
+          "200": { "description": "Coupon removed or no coupon applied" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/carts/clear": {
       "delete": {
         "tags": ["Cart & Coupons"],
         "summary": "Clear cart and restore stock",
+        "description": "Clears all items and any coupon from the cart and restores reserved stock for each item.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 06 - Cart & Coupons",
-        "responses": { "200": { "description": "Cart cleared" } }
+        "responses": {
+          "200": { "description": "Cart cleared" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/wishlists/my": {
       "get": {
         "tags": ["Wishlist"],
         "summary": "Get current user wishlist",
+        "description": "Retrieves the authenticated user's wishlist with populated product documents (or an empty products array if no wishlist exists yet).",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 07 - Wishlist",
-        "responses": { "200": { "description": "Wishlist retrieved" } }
+        "responses": {
+          "200": { "description": "Wishlist retrieved" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
       }
     },
     "/wishlists/add/{productId}": {
       "post": {
         "tags": ["Wishlist"],
         "summary": "Add product to wishlist",
+        "description": "Validates productId, verifies product exists and is active, creates or updates the user's wishlist while preventing duplicate products (400), and returns populated wishlist products.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 07 - Wishlist",
-        "parameters": [{ "name": "productId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Product added to wishlist" } }
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Product added to wishlist" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/wishlists/remove/{productId}": {
       "delete": {
         "tags": ["Wishlist"],
         "summary": "Remove product from wishlist",
+        "description": "Validates productId, verifies user wishlist and product presence in wishlist (404 if absent), removes the product, and returns updated populated wishlist.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 07 - Wishlist",
-        "parameters": [{ "name": "productId", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Product removed from wishlist" } }
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Product removed from wishlist" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/wishlists/clear": {
       "delete": {
         "tags": ["Wishlist"],
         "summary": "Clear user wishlist",
+        "description": "Clears all saved products from the authenticated user's wishlist.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 07 - Wishlist",
-        "responses": { "200": { "description": "Wishlist cleared" } }
+        "responses": {
+          "200": { "description": "Wishlist cleared" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/orders": {
       "post": {
         "tags": ["Orders"],
         "summary": "Create order from cart",
+        "description": "Creates an order from the authenticated user's cart with required shippingAddress, optional paymentMethod (cash, stripe, paypal, paymob; defaults to cash) and customerNote, server-calculated subtotal/shippingFee/tax/discount/totalPrice, stock/cart updates (with transaction and standalone fallback), and clears cart items/coupon.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 08 - Orders",
-        "responses": { "201": { "description": "Order created" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["shippingAddress"],
+                "additionalProperties": false,
+                "properties": {
+                  "shippingAddress": {
+                    "type": "object",
+                    "required": ["fullName", "phone", "country", "city", "address", "postalCode"],
+                    "properties": {
+                      "fullName": { "type": "string", "minLength": 3, "maxLength": 100, "example": "Ahmed Mossa" },
+                      "phone": { "type": "string", "minLength": 7, "maxLength": 20, "example": "+201012345678" },
+                      "country": { "type": "string", "minLength": 2, "maxLength": 60, "example": "Saudi Arabia" },
+                      "city": { "type": "string", "minLength": 2, "maxLength": 60, "example": "Jeddah" },
+                      "address": { "type": "string", "minLength": 5, "maxLength": 250, "example": "Prince Sultan St, Al Rawdah" },
+                      "postalCode": { "type": "string", "minLength": 2, "maxLength": 20, "example": "23434" }
+                    }
+                  },
+                  "paymentMethod": {
+                    "type": "string",
+                    "enum": ["cash", "stripe", "paypal", "paymob"],
+                    "default": "cash"
+                  },
+                  "customerNote": { "type": "string", "maxLength": 1000, "default": "" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Order created successfully" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
       }
     },
     "/orders/my": {
       "get": {
         "tags": ["Orders"],
         "summary": "List current user's orders",
+        "description": "Retrieves paginated orders belonging to the authenticated user with optional status filter.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 08 - Orders",
-        "responses": { "200": { "description": "User orders list" } }
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "returned"]
+            }
+          }
+        ],
+        "responses": {
+          "200": { "description": "User orders list" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
       }
     },
     "/orders/my/{id}": {
       "get": {
         "tags": ["Orders"],
         "summary": "Get specific order owned by current user",
+        "description": "Retrieves a single order by ID scoped to the authenticated user.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 08 - Orders",
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Order details" }, "404": { "$ref": "#/components/responses/NotFound" } }
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }
+        ],
+        "responses": {
+          "200": { "description": "Order details" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/orders/my/{id}/cancel": {
       "patch": {
         "tags": ["Orders"],
         "summary": "Cancel order and restore stock",
-        "description": "Cancels pending or confirmed orders and restores product stock. Purpose: Prevent stock lockup on cancelled orders. Benefit: Keeps inventory accurate automatically.",
+        "description": "Cancels pending or confirmed orders owned by the authenticated user, sets cancelledAt, and restores product stock.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 08 - Orders",
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Order cancelled and stock restored" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }
+        ],
+        "responses": {
+          "200": { "description": "Order cancelled successfully and stock restored" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/orders/admin": {
       "get": {
         "tags": ["Orders"],
         "summary": "List all orders (Admin)",
+        "description": "Retrieves paginated orders across users for admins with optional status and user ObjectId filters, populating user (username, email).",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 08 - Orders",
-        "responses": { "200": { "description": "All orders" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "returned"]
+            }
+          },
+          { "name": "user", "in": "query", "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }
+        ],
+        "responses": {
+          "200": { "description": "All orders" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
       }
     },
     "/orders/admin/{id}": {
       "get": {
         "tags": ["Orders"],
         "summary": "Get any order by ID (Admin)",
+        "description": "Retrieves any order by ID for admins with populated user (username, email).",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 08 - Orders",
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Order details" }, "404": { "$ref": "#/components/responses/NotFound" } }
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }
+        ],
+        "responses": {
+          "200": { "description": "Order details" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/orders/admin/{id}/status": {
       "patch": {
         "tags": ["Orders"],
-        "summary": "Update order status per AllowedStatusTransitions (Admin)",
+        "summary": "Update order status or adminNote per AllowedStatusTransitions (Admin)",
+        "description": "Updates order status and/or adminNote for admins, enforcing AllowedStatusTransitions, restoring stock when cancelled, and marking cash pending orders as paid with paidAt when delivered.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 08 - Orders",
-        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
-        "responses": { "200": { "description": "Order status updated" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "minProperties": 1,
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "returned"]
+                  },
+                  "adminNote": { "type": "string", "maxLength": 1000, "default": "" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Order updated successfully" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/payment/create-payment-intent": {
@@ -1146,6 +2047,8 @@
           "201": { "description": "PaymentIntent created" },
           "200": { "description": "Existing PaymentIntent reused" },
           "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" },
           "409": { "$ref": "#/components/responses/Conflict" }
         }
@@ -1161,62 +2064,266 @@
         "parameters": [
           { "name": "Stripe-Signature", "in": "header", "required": true, "schema": { "type": "string" } }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "Raw Stripe webhook event JSON payload verified via Stripe-Signature header"
+              }
+            }
+          }
+        },
         "responses": {
           "200": { "description": "Webhook received/processed" },
-          "400": { "$ref": "#/components/responses/BadRequest" },
-          "404": { "$ref": "#/components/responses/NotFound" }
-        }
+          "400": { "$ref": "#/components/responses/BadRequest" }        }
       }
     },
     "/admin/dashboard": {
       "get": {
         "tags": ["Admin Dashboard & Oversight"],
         "summary": "Get aggregated admin dashboard metrics",
-        "description": "Returns totalRevenue, growthRate, totalOrders, orderStatusCounts, topProducts, dailyRevenue, recentOrders, and totalCustomers. Purpose: Centralize operational and sales analytics for admins. Benefit: Gives real-time visibility into store performance.",
+        "description": "Returns totalRevenue, growthRate, totalOrders, orderStatusCounts, topProducts, dailyRevenue, recentOrders, and totalCustomers.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "enhanced",
         "x-track": "Track 10 - Admin Dashboard",
-        "responses": { "200": { "description": "Dashboard analytics payload" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+        "responses": {
+          "200": { "description": "Dashboard analytics payload" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
       }
     },
     "/admin/users": {
       "get": {
         "tags": ["Admin Dashboard & Oversight"],
         "summary": "List users in admin panel",
+        "description": "Retrieves paginated users for admins with optional role filter.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "enhanced",
         "x-track": "Track 10 - Admin Dashboard",
-        "responses": { "200": { "description": "Paginated users list" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "role", "in": "query", "schema": { "type": "string", "enum": ["customer", "admin"] } }
+        ],
+        "responses": {
+          "200": { "description": "Paginated users list" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/admin/users/{id}": {
+      "get": {
+        "tags": ["Admin Dashboard & Oversight"],
+        "summary": "Get single user by ID (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 10 - Admin Dashboard",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }
+        ],
+        "responses": {
+          "200": { "description": "User details" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "patch": {
+        "tags": ["Admin Dashboard & Oversight"],
+        "summary": "Update user role by ID (Admin, self-role change blocked)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 10 - Admin Dashboard",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["role"],
+                "additionalProperties": false,
+                "properties": {
+                  "role": { "type": "string", "enum": ["customer", "admin"], "example": "admin" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "User updated successfully" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["Admin Dashboard & Oversight"],
+        "summary": "Delete user by ID (Admin, self-deletion blocked)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 10 - Admin Dashboard",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }
+        ],
+        "responses": {
+          "200": { "description": "User deleted successfully" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/admin/orders": {
       "get": {
         "tags": ["Admin Dashboard & Oversight"],
         "summary": "List orders in admin panel",
+        "description": "Retrieves paginated orders for admins with optional status and ISO date range (from, to) filters.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "enhanced",
         "x-track": "Track 10 - Admin Dashboard",
-        "responses": { "200": { "description": "Paginated orders list" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "returned"]
+            }
+          },
+          { "name": "from", "in": "query", "schema": { "type": "string", "format": "date-time" } },
+          { "name": "to", "in": "query", "schema": { "type": "string", "format": "date-time" } }
+        ],
+        "responses": {
+          "200": { "description": "Paginated orders list" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/admin/orders/{id}": {
+      "get": {
+        "tags": ["Admin Dashboard & Oversight"],
+        "summary": "Get any order by ID (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 10 - Admin Dashboard",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }
+        ],
+        "responses": {
+          "200": { "description": "Order details" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["Admin Dashboard & Oversight"],
+        "summary": "Delete order by ID (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 10 - Admin Dashboard",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }
+        ],
+        "responses": {
+          "200": { "description": "Order deleted successfully" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/admin/orders/{id}/status": {
+      "patch": {
+        "tags": ["Admin Dashboard & Oversight"],
+        "summary": "Update order status or adminNote per AllowedStatusTransitions (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 10 - Admin Dashboard",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": false,
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "returned"]
+                  },
+                  "adminNote": { "type": "string", "maxLength": 1000 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Order updated successfully" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/admin/carts": {
       "get": {
         "tags": ["Admin Dashboard & Oversight"],
-        "summary": "List all carts (Admin)",
+        "summary": "List all carts with pagination (Admin)",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 10 - Admin Dashboard",
-        "responses": { "200": { "description": "Carts list" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } }
+        ],
+        "responses": {
+          "200": { "description": "Carts list" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
       }
     },
     "/admin/wishlists": {
       "get": {
         "tags": ["Admin Dashboard & Oversight"],
-        "summary": "List all wishlists (Admin)",
+        "summary": "List all wishlists with pagination (Admin)",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "baseline+enhanced",
         "x-track": "Track 10 - Admin Dashboard",
-        "responses": { "200": { "description": "Wishlists list" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } }
+        ],
+        "responses": {
+          "200": { "description": "Wishlists list" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
       }
     }
   }

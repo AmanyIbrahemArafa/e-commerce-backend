@@ -29,7 +29,23 @@ class ApiFeatures {
     excludesFields.forEach((field) => delete queryStringObj[field]);
 
     const parsedQuery = {};
+    const bracketRegex = /^([a-zA-Z0-9_]+)\[(gte|gt|lte|lt)\]$/;
+
     for (const [key, value] of Object.entries(queryStringObj)) {
+      const bracketMatch = key.match(bracketRegex);
+
+      if (bracketMatch) {
+        const [, fieldName, opKey] = bracketMatch;
+        if (!ALLOWED_FILTER_FIELDS.has(fieldName)) continue;
+
+        const numVal = Number(value);
+        parsedQuery[fieldName] = {
+          ...(parsedQuery[fieldName] || {}),
+          [`$${opKey}`]: Number.isNaN(numVal) ? value : numVal,
+        };
+        continue;
+      }
+
       if (!ALLOWED_FILTER_FIELDS.has(key)) continue;
 
       if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -44,7 +60,13 @@ class ApiFeatures {
           parsedQuery[key] = operatorObj;
         }
       } else if (typeof value !== 'object') {
-        parsedQuery[key] = value;
+        if (key === 'featured' || key === 'isActive') {
+          if (value === 'true') parsedQuery[key] = true;
+          else if (value === 'false') parsedQuery[key] = false;
+          else parsedQuery[key] = value;
+        } else {
+          parsedQuery[key] = value;
+        }
       }
     }
 

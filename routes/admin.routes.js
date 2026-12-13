@@ -17,6 +17,7 @@ import {
   updateUserRoleValidator,
   getOrdersQueryValidator,
   updateOrderStatusValidator,
+    paginationQueryValidator,
 } from '../validations/admin.validation.js';
 
 import {
@@ -54,7 +55,7 @@ router.patch('/orders/:id/status', updateOrderStatusValidator, updateOrderStatus
 router.delete('/orders/:id', mongoIdValidator, deleteOrder);
 
 // Carts & Wishlists
-router.get('/carts', getAllCarts);
-router.get('/wishlists', getAllWishlists);
+router.get('/carts', paginationQueryValidator, getAllCarts);
+router.get('/wishlists', paginationQueryValidator, getAllWishlists);
 
 export default router;

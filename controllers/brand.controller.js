@@ -43,9 +43,9 @@ export const createBrand = async (req, res) => {
         message: "Image upload failed",
       });
     }
-
+    const cleanName = name.trim();
     const brand = await Brand.create({
-      name,
+      name: cleanName,
       description,
       image: {
         url: uploadedImage.url,
