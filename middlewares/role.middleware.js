@@ -1,19 +1,8 @@
-export const adminOnly = (req, res, next) => {
-    try {
-        const user = req.user;
+import ApiError from "../utils/apiError.js";
 
-        if (user.role !== 'admin') {
-            return res.status(403).json({
-                success: false,
-                message: 'You are not allowed to access this resource.'
-            });
-        }
-        next();
-
-    } catch (error) {
-        return res.status(500).json({
-            success: false,
-            message: 'Internal server error.'
-        });
+export const adminOnly = (req, _res, next) => {
+    if (req.user?.role !== 'admin') {
+        return next(new ApiError('You are not allowed to access this resource.', 403));
     }
+    return next();
 };

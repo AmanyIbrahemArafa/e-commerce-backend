@@ -2,6 +2,33 @@ import { check } from 'express-validator';
 import Product from '../models/Product.model.js';
 import validatorMiddleware from '../middlewares/validator.middleware.js';
 
+const ALLOWED_CREATE_BODY_FIELDS = new Set([
+  'name',
+  'sku',
+  'description',
+  'shortDescription',
+  'price',
+  'discountPrice',
+  'stock',
+  'imageCover',
+  'images',
+  'category',
+  'subcategory',
+  'brand',
+  'tags',
+  'featured',
+  'isActive',
+]);
+
+const ALLOWED_UPDATE_BODY_FIELDS = new Set([
+  ...ALLOWED_CREATE_BODY_FIELDS,
+  'removeImages',
+  'sold',
+  'averageRating',
+  'numReviews',
+  'createdBy',
+]);
+
 export const createProductValidator = [
   check('name')
     .notEmpty()
@@ -68,6 +95,38 @@ export const createProductValidator = [
     .optional()
     .isMongoId()
     .withMessage('Invalid brand ID format'),
+
+  check('sku')
+    .optional()
+    .isString()
+    .trim()
+    .notEmpty()
+    .withMessage('SKU must be a non-empty string'),
+
+  check('tags')
+    .optional()
+    .custom((val) => Array.isArray(val) || typeof val === 'string')
+    .withMessage('Tags must be an array or comma-separated string'),
+
+  check('featured')
+    .optional()
+    .isBoolean()
+    .withMessage('Featured must be a boolean'),
+
+  check('isActive')
+    .optional()
+    .isBoolean()
+    .withMessage('isActive must be a boolean'),
+
+  check().custom((_, { req }) => {
+    const unknownKeys = Object.keys(req.body || {}).filter(
+      (key) => !ALLOWED_CREATE_BODY_FIELDS.has(key)
+    );
+    if (unknownKeys.length > 0) {
+      throw new Error(`Unknown fields are not allowed: ${unknownKeys.join(', ')}`);
+    }
+    return true;
+  }),
 
   validatorMiddleware,
 ];
@@ -159,6 +218,38 @@ export const updateProductValidator = [
     .optional()
     .isMongoId()
     .withMessage('Invalid brand ID format'),
+
+  check('sku')
+    .optional()
+    .isString()
+    .trim()
+    .notEmpty()
+    .withMessage('SKU must be a non-empty string'),
+
+  check('tags')
+    .optional()
+    .custom((val) => Array.isArray(val) || typeof val === 'string')
+    .withMessage('Tags must be an array or comma-separated string'),
+
+  check('featured')
+    .optional()
+    .isBoolean()
+    .withMessage('Featured must be a boolean'),
+
+  check('isActive')
+    .optional()
+    .isBoolean()
+    .withMessage('isActive must be a boolean'),
+
+  check().custom((_, { req }) => {
+    const unknownKeys = Object.keys(req.body || {}).filter(
+      (key) => !ALLOWED_UPDATE_BODY_FIELDS.has(key)
+    );
+    if (unknownKeys.length > 0) {
+      throw new Error(`Unknown fields are not allowed: ${unknownKeys.join(', ')}`);
+    }
+    return true;
+  }),
 
   validatorMiddleware,
 ];

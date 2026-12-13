@@ -10,20 +10,24 @@
 import { body, param, validationResult } from "express-validator";
 import ApiError from "../utils/apiError.js";
 
-export const validateCartRequest = (req, res, next) => {
+export const validateCartRequest = (req, _res, next) => {
   const errors = validationResult(req);
 
   if (!errors.isEmpty()) {
+    const detailsMessage = errors
+      .array()
+      .map((err) => err.msg)
+      .join(", ");
+
     return next(
       new ApiError(
-        "Validation failed",
-        400,
-        errors.array()
+        detailsMessage || "Validation failed",
+        400
       )
     );
   }
 
-  next();
+  return next();
 };
 
 const productIdValidator = () =>
@@ -37,8 +41,7 @@ const productIdValidator = () =>
     .bail()
     .isMongoId()
     .withMessage("Invalid product ID")
-    .bail()
-    .toLowerCase();
+    .customSanitizer((value) => value.toLowerCase());
 
 const quantityValidator = () =>
   body("quantity")
@@ -58,7 +61,22 @@ const quantityValidator = () =>
     })
     .customSanitizer((value) => Number(value));
 
+const rejectUnknownBodyFields = (allowedFields) =>
+  body().custom((_, { req }) => {
+    const unknownKeys = Object.keys(req.body || {}).filter(
+      (key) => !allowedFields.includes(key)
+    );
+    if (unknownKeys.length > 0) {
+      throw new Error(
+        `Unknown fields are not allowed: ${unknownKeys.join(", ")}`
+      );
+    }
+    return true;
+  });
+
 export const addItemValidator = [
+  rejectUnknownBodyFields(["productId", "quantity"]),
+
   productIdValidator(),
 
   quantityValidator().optional(),
@@ -67,6 +85,8 @@ export const addItemValidator = [
 ];
 
 export const updateItemValidator = [
+  rejectUnknownBodyFields(["productId", "quantity"]),
+
   productIdValidator(),
 
   quantityValidator(),
@@ -76,10 +96,9 @@ export const updateItemValidator = [
 
 export const removeItemValidator = [
   param("productId")
+    .trim()
     .isMongoId()
-    .withMessage("Invalid product ID")
-    .bail()
-    .toLowerCase(),
+    .withMessage("Invalid product ID"),
 
   validateCartRequest,
 ];

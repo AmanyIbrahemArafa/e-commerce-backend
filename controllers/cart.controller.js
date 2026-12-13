@@ -22,18 +22,20 @@ const COUPONS = {
 };
 
 const getEffectivePrice = (product) => {
+  const basePrice = Number(product.price);
   const discountPrice = Number(product.discountPrice);
 
   if (
     product.discountPrice != null &&
     Number.isFinite(discountPrice) &&
     discountPrice > 0 &&
-    discountPrice < product.price
+    Number.isFinite(basePrice) &&
+    discountPrice < basePrice
   ) {
     return discountPrice;
   }
 
-  return product.price;
+  return basePrice;
 };
 
 const getProductImage = (product) =>
@@ -282,16 +284,31 @@ export const updateItem = asyncHandler(async (req, res) => {
 
     const diff = qty - item.quantity;
 
+    revalidateCoupon(userCart);
+
+    let reservedProduct = null;
+
     if (diff > 0) {
-      const reserved = await reserveStock(
+      reservedProduct = await reserveStock(
         productId,
         diff,
         session
       );
 
-      if (!reserved) {
+      if (!reservedProduct) {
+        const existsQuery = Product.findById(productId);
+        if (session) existsQuery.session(session);
+        const exists = await existsQuery;
+
+        if (!exists || !exists.isActive) {
+          throw new ApiError(
+            "Product not found or unavailable",
+            404
+          );
+        }
+
         throw new ApiError(
-          "Not enough stock for this quantity",
+          `Not enough stock. Only ${Number(exists.stock) || 0} item(s) available`,
           400
         );
       }
@@ -303,9 +320,24 @@ export const updateItem = asyncHandler(async (req, res) => {
       );
     }
 
-    item.quantity = qty;
+    let productDoc = reservedProduct;
+    if (!productDoc) {
+      const productQuery = Product.findById(productId);
+      if (session) productQuery.session(session);
+      productDoc = await productQuery;
 
-    revalidateCoupon(userCart);
+      if (!productDoc || !productDoc.isActive) {
+        throw new ApiError(
+          "Product not found or unavailable",
+          404
+        );
+      }
+    }
+
+    item.quantity = qty;
+    item.price = getEffectivePrice(productDoc);
+    item.name = productDoc.name;
+    item.image = getProductImage(productDoc);
 
     await userCart.save(sessionOpts(session));
 
@@ -415,9 +447,10 @@ export const removeCoupon = asyncHandler(async (req, res) => {
     throw new ApiError("Cart not found", 404);
   }
 
-  cart.coupon = undefined;
-
-  await cart.save();
+  if (cart.coupon?.code) {
+    cart.coupon = undefined;
+    await cart.save();
+  }
 
   return sendCart(
     res,
@@ -449,11 +482,13 @@ export const clearCart = asyncHandler(async (req, res) => {
     await userCart.save(sessionOpts(session));
 
     for (const item of items) {
-      await changeStock(
-        item.product,
-        item.quantity,
-        session
-      );
+      if (item.product && Number.isSafeInteger(item.quantity) && item.quantity > 0) {
+        await changeStock(
+          item.product,
+          item.quantity,
+          session
+        );
+      }
     }
 
     return userCart;

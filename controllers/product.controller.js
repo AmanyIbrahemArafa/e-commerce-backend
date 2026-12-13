@@ -3,6 +3,38 @@ import Product from '../models/Product.model.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import ApiError from '../utils/apiError.js';
 import ApiFeatures from '../utils/apiFeatures.js';
+import uploadToCloudinary from '../utils/cloudinaryUpload.js';
+
+const PROTECTED_CREATE_FIELDS = ['sold', 'averageRating', 'numReviews'];
+const PROTECTED_UPDATE_FIELDS = [
+  'sold',
+  'averageRating',
+  'numReviews',
+  'createdBy',
+  'removeImages',
+];
+
+const sanitizePayload = (body = {}, blockedFields = []) => {
+  const cleaned = { ...body };
+  for (const field of blockedFields) {
+    delete cleaned[field];
+  }
+  return cleaned;
+};
+
+const normalizeTags = (tags) => {
+  if (tags === undefined) return undefined;
+  if (Array.isArray(tags)) {
+    return tags.map((t) => String(t).trim()).filter(Boolean);
+  }
+  if (typeof tags === 'string') {
+    return tags
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+  }
+  return tags;
+};
 
 const extractPublicId = (img) => {
   if (!img) return null;
@@ -25,6 +57,50 @@ const destroyCloudinaryImages = async (images = []) => {
   await Promise.allSettled(
     publicIds.map((publicId) => cloudinary.uploader.destroy(publicId))
   );
+};
+
+const uploadProductFiles = async (files) => {
+  const uploadedIds = [];
+  let coverUrl = null;
+  const galleryImages = [];
+
+  try {
+    if (files?.imageCover?.[0]) {
+      const coverFile = files.imageCover[0];
+      if (coverFile.buffer) {
+        const uploaded = await uploadToCloudinary(coverFile.buffer, 'products/covers');
+        coverUrl = uploaded.url;
+        if (uploaded.public_id) uploadedIds.push(uploaded.public_id);
+      } else if (coverFile.path) {
+        coverUrl = coverFile.path;
+      }
+    }
+
+    if (Array.isArray(files?.images) && files.images.length > 0) {
+      for (const file of files.images) {
+        if (file.buffer) {
+          const uploaded = await uploadToCloudinary(file.buffer, 'products/gallery');
+          galleryImages.push({
+            public_id: uploaded.public_id,
+            url: uploaded.url,
+          });
+          if (uploaded.public_id) uploadedIds.push(uploaded.public_id);
+        } else if (file.path) {
+          galleryImages.push({
+            public_id: file.filename || extractPublicId(file.path) || file.path,
+            url: file.path,
+          });
+        }
+      }
+    }
+
+    return { coverUrl, galleryImages, uploadedIds };
+  } catch (error) {
+    if (uploadedIds.length > 0) {
+      await destroyCloudinaryImages(uploadedIds);
+    }
+    throw error;
+  }
 };
 
 // @desc    Get all products with pagination, filtering, search, and sorting
@@ -73,31 +149,45 @@ export const getProduct = asyncHandler(async (req, res, next) => {
 // @route   POST /products
 // @access  Private (Admin)
 export const createProduct = asyncHandler(async (req, res) => {
-  req.body.createdBy = req.user._id;
+  const payload = {
+    ...sanitizePayload(req.body, PROTECTED_CREATE_FIELDS),
+    createdBy: req.user._id,
+  };
+  let uploadedIds = [];
 
   if (req.files) {
-    if (req.files.imageCover?.[0]) {
-      req.body.imageCover = req.files.imageCover[0].path;
+    const uploaded = await uploadProductFiles(req.files);
+    uploadedIds = uploaded.uploadedIds;
+    if (uploaded.coverUrl) {
+      payload.imageCover = uploaded.coverUrl;
     }
-    if (Array.isArray(req.files.images) && req.files.images.length > 0) {
-      req.body.images = req.files.images.map((file) => ({
-        public_id: file.filename,
-        url: file.path,
-      }));
+    if (uploaded.galleryImages.length > 0) {
+      payload.images = uploaded.galleryImages;
     }
   }
 
-  const newProduct = await Product.create(req.body);
+  if (payload.tags !== undefined) {
+    payload.tags = normalizeTags(payload.tags);
+  }
 
-  res.status(201).json({
-    success: true,
-    message: 'Product created successfully',
-    data: newProduct,
-  });
+  try {
+    const newProduct = await Product.create(payload);
+
+    res.status(201).json({
+      success: true,
+      message: 'Product created successfully',
+      data: newProduct,
+    });
+  } catch (error) {
+    if (uploadedIds.length > 0) {
+      await destroyCloudinaryImages(uploadedIds);
+    }
+    throw error;
+  }
 });
 
 // @desc    Update a product (including Cloudinary images removal/addition)
-// @route   PUT /products/:id
+// @route   PUT /products/update/:id
 // @access  Private (Admin)
 export const updateProduct = asyncHandler(async (req, res, next) => {
   const product = await Product.findById(req.params.id);
@@ -122,47 +212,74 @@ export const updateProduct = asyncHandler(async (req, res, next) => {
 
   const removeSet = new Set(imagesToRemove);
   let currentImages = Array.isArray(product.images) ? [...product.images] : [];
+  const matchedToDelete =
+    removeSet.size > 0
+      ? currentImages.filter(
+          (img) => removeSet.has(img.public_id) || removeSet.has(img.url)
+        )
+      : [];
 
   if (removeSet.size > 0) {
-    const matchedToDelete = currentImages.filter(
-      (img) => removeSet.has(img.public_id) || removeSet.has(img.url)
-    );
-    await destroyCloudinaryImages(matchedToDelete);
     currentImages = currentImages.filter(
       (img) => !removeSet.has(img.public_id) && !removeSet.has(img.url)
     );
   }
 
-  if (req.files?.imageCover?.[0]) {
-    if (product.imageCover) {
-      await destroyCloudinaryImages([product.imageCover]);
+  const oldCoverImage = product.imageCover;
+  let uploadedIds = [];
+  const updatePayload = sanitizePayload(req.body, PROTECTED_UPDATE_FIELDS);
+
+  if (updatePayload.tags !== undefined) {
+    updatePayload.tags = normalizeTags(updatePayload.tags);
+  }
+
+  if (req.files) {
+    const uploaded = await uploadProductFiles(req.files);
+    uploadedIds = uploaded.uploadedIds;
+
+    if (uploaded.coverUrl) {
+      updatePayload.imageCover = uploaded.coverUrl;
     }
-    req.body.imageCover = req.files.imageCover[0].path;
+    if (uploaded.galleryImages.length > 0) {
+      currentImages = [...currentImages, ...uploaded.galleryImages];
+    }
   }
 
-  if (Array.isArray(req.files?.images) && req.files.images.length > 0) {
-    const uploadedImages = req.files.images.map((file) => ({
-      public_id: file.filename,
-      url: file.path,
-    }));
-    currentImages = [...currentImages, ...uploadedImages];
-  }
-
-  delete req.body.removeImages;
-
-  const updatePayload = { ...req.body };
-  if (removeSet.size > 0 || (Array.isArray(req.files?.images) && req.files.images.length > 0)) {
+  if (
+    removeSet.size > 0 ||
+    (Array.isArray(req.files?.images) && req.files.images.length > 0)
+  ) {
     updatePayload.images = currentImages;
   }
 
-  const updatedProduct = await Product.findByIdAndUpdate(
-    req.params.id,
-    updatePayload,
-    {
-      returnDocument: 'after',
-      runValidators: true,
+  let updatedProduct;
+  try {
+    updatedProduct = await Product.findByIdAndUpdate(
+      req.params.id,
+      updatePayload,
+      {
+        returnDocument: 'after',
+        runValidators: true,
+      }
+    );
+  } catch (error) {
+    if (uploadedIds.length > 0) {
+      await destroyCloudinaryImages(uploadedIds);
     }
-  );
+    throw error;
+  }
+
+  if (matchedToDelete.length > 0) {
+    await destroyCloudinaryImages(matchedToDelete);
+  }
+
+  if (
+    req.files?.imageCover?.[0] &&
+    oldCoverImage &&
+    oldCoverImage !== updatedProduct?.imageCover
+  ) {
+    await destroyCloudinaryImages([oldCoverImage]);
+  }
 
   res.status(200).json({
     success: true,
@@ -186,33 +303,36 @@ export const deleteProduct = asyncHandler(async (req, res, next) => {
     ...(product.imageCover ? [product.imageCover] : []),
   ];
 
-  await destroyCloudinaryImages(imagesToDelete);
   await product.deleteOne();
+  await destroyCloudinaryImages(imagesToDelete);
 
   res.status(204).send();
 });
-// Search active products with text search, filtering, sorting, and pagination
-// GET /products/search
+
+// @desc    Search active products with text search, filtering, sorting, and pagination
+// @route   GET /products/search
+// @access  Public
 export const searchProducts = asyncHandler(async (req, res) => {
   const baseFilter = { isActive: true };
 
   const countFeatures = new ApiFeatures(Product.find(baseFilter), req.query)
     .filter()
     .search('Products');
-  const countDocuments = await countFeatures.mongooseQuery.clone().countDocuments();
+  const countDocuments = await countFeatures.mongooseQuery.countDocuments();
 
   const features = new ApiFeatures(Product.find(baseFilter), req.query)
     .filter()
+    .search('Products')
     .sort()
     .limitFields()
-    .search('Products')
     .paginate(countDocuments);
 
   const products = await features.mongooseQuery;
 
   res.status(200).json({
-    status: 'success',
+    success: true,
     results: products.length,
-    data: { products },
+    paginationResult: features.paginationResult,
+    data: products,
   });
 });

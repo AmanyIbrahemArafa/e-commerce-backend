@@ -8,7 +8,17 @@
 > **Team Size:** 9 Active Engineers
 > **Workstream Structure:** 11 Specialized Tracks
 > **Document Status:** Project Governance Record
-> **Last Updated:** 2026-12-09
+> **Last Updated:** 2026-12-13
+
+
+<div align="center">
+
+| `11` | `49 / 49` | `10` | `10` | `11` |
+| :---: | :---: | :---: | :---: | :---: |
+| **Engineering Tracks** | **Passing Tests (Verified)** | **Test Suites** | **Mounted API Domains** | **Mongoose Models** |
+
+</div>
+
 
 An organizational and operational record documenting how **9 active backend engineers** collaborated across **11 specialized engineering tracks** to build, integrate, test, and stabilize a unified backend API. It captures the team's ownership structure, engineering standards, technical coordination, individual contributions, recurring communication cadence, and controlled release workflow.
 
@@ -46,18 +56,17 @@ Rather than building a monolithic codebase with overlapping edits across all con
 
 | Track | Domain / Scope | Feature Branch | Primary Owner | Ownership & Deliverables |
 | --- | --- | --- | --- | --- |
-| **Track 01** | Core Infrastructure, DB, Serverless Deployment, Middlewares & `ApiFeatures` | `feature/track-01-infra` | **Eng. Ahmed Ibrahim Mossa** | **Team Lead & Integration Architect** — Express pipeline (`server.js` / `index.js`), Vercel deployment config (`vercel.json`), DB connection reuse & graceful shutdown (`config/db.js`), error/validation/auth middlewares, `ApiFeatures`, PR reviews, `develop` stabilization & release coordination |
-| **Track 02** | Authentication Business Flows & Account Lifecycle | `feature/track-02-auth` | **Eng. Ahmed Samir** | **Track Owner** — Registration OTP flows, account verification, login/logout, password recovery & authenticated password change via OTP |
+| **Track 01** | Core Infrastructure, DB, Serverless Deployment, Error/Validation Middlewares, OpenAPI/Swagger & Release/Test Coordination | `feature/track-01-infra` | **Eng. Ahmed Ibrahim Mossa** | **Team Lead & Integration Architect** — Express pipeline (`server.js` / `index.js`), Vercel config (`vercel.json`), MongoDB connection & graceful shutdown (`config/db.js`), `errorMiddleware`, `validator.middleware`, `ApiError`, `asyncHandler`, `.env.example`, OpenAPI/Swagger (`/openapi.json`, `/api-docs`), automated tests (`tests/`), PR reviews, `develop` stabilization & release coordination |
+| **Track 02** | Authentication Business Flows, OTP Security & Auth/Role Middlewares | `feature/track-02-auth` | **Eng. Ahmed Samir** | **Track Owner** — Registration/verification OTP flows (`OTP` TTL model & HMAC-SHA256 OTP hashing), JWT login/logout, password recovery & authenticated password change via OTP with session revocation (`tokens = []`), `auth.middleware.js` (`Auth` / `protect` / `allowedTo`), and `role.middleware.js` (`adminOnly`) |
 | **Track 03** | User Profile, Shipping Address Book & User CRUD | `feature/track-03-profile` | **Eng. Ahmed Ibrahim Mossa** | **Track Owner** — User profile management, extended shipping address book, address validation, `isDefault` normalization, and `/users` management endpoints |
-| **Track 04** | Media Upload (`Cloudinary`), Categories, SubCategories & Brands | `feature/track-04-media` | **Eng. Mohamed Abosamra** | **Track Owner** — Cloudinary upload/cleanup helpers and catalog taxonomy modules (`Category`, `SubCategory`, `Brand`) |
-| **Track 05** | Products CRUD, Search & Reviews | `feature/track-05-products` | **Eng. Amani Ibrahim** | **Track Owner** — Product CRUD, query integration, product validations, and nested product review flows |
-| **Track 06** | Shopping Cart & Coupons | `feature/track-06-cart` | **Eng. Rahma Shoaib** | **Track Owner** — Cart operations, quantity/stock updates, coupon handling, and cart total calculations |
-| **Track 07** | Wishlist Management | `feature/track-07-wishlist` | **Eng. Batoul Ahmed** | **Track Owner** — Wishlist schema, endpoints, product population, and user authorization |
-| **Track 08** | Orders Lifecycle & Status Transitions | `feature/track-08-orders` | **Eng. Omar Abo El Magd** | **Track Owner** — Order schema, checkout and cancellation workflows, stock restoration, and order status transitions |
-| **Track 09** | Stripe Payments & Webhooks | `feature/track-09-payments` | **Eng. Deema Sameh** | **Track Owner** — Stripe `PaymentIntent` creation/reuse, webhook signature verification, duplicate-event checks, and `PaymentLog` tracking |
-| **Track 10** | Admin Dashboard & Oversight Controls | `feature/track-10-admin` | **Eng. Eithar Ahmed** | **Track Owner** — Admin dashboard metrics (`totalRevenue`, `growthRate`, `orderStatusCounts`, `topProducts`, `dailyRevenue`), admin endpoints (`/admin/*`), and validation schemas |
-| **Track 11** | QA Testing Documentation & Automated Verification Suite | `feature/track-11-testing` / `tests/` | **Eng. Amani Ibrahim** (QA Docs) & **Eng. Ahmed Ibrahim Mossa** (Automated Tests) | **QA Documentation (`docs/README.md`, `docs/API-Testing.md`, `docs/Integration-Testing.md`):** Eng. Amani Ibrahim. **Automated Integration & Contract Verification Suite (`tests/`):** Eng. Ahmed Ibrahim Mossa |
-
+| **Track 04** | Media Upload (`Cloudinary`), Image Validation, Categories, SubCategories & Brands | `feature/track-04-media` | **Eng. Mohamed Abosamra** | **Track Owner** — Cloudinary config & stream upload helpers (`config/cloudinary.js`, `utils/cloudinaryUpload.js`), Multer + `file-type`/`sharp` image validation middleware (`middlewares/upload.middleware.js`), catalog taxonomy models (`Category`, `SubCategory`, `Brand`), and CRUD controllers/routes with `409` duplicate guards & Cloudinary orphan cleanup |
+| **Track 05** | Products CRUD, Search & Filtering (`ApiFeatures`), Image Cleanup & Product Reviews | `feature/track-05-products` | **Eng. Amani Ibrahim** | **Track Owner** — Product & Review models (`Product`, `Review`), `product.validation.js` & `ApiFeatures` filtering/search/pagination, product CRUD with `slug` sync & Cloudinary image management, and nested product reviews with ownership/admin guards & rating recalculation |
+| **Track 06** | Shopping Cart & Coupons | `feature/track-06-cart` | **Eng. Rahma Shoaib** | **Track Owner** — `Cart` schema (`items`, `coupon` sub-document, virtuals `subtotal`/`discountAmount`/`total`/`itemCount`), `cart.validation.js` & `coupon.validation.js`, cart CRUD & coupon endpoints (`GET /carts`, `POST/PATCH /carts/items`, `DELETE /carts/items/:productId`, `POST/DELETE /carts/coupon`, `DELETE /carts/clear`) with atomic/standalone stock adjustments and coupon revalidation |
+| **Track 07** | Wishlist Management | `feature/track-07-wishlist` | **Eng. Batoul Ahmed** | **Track Owner** — `Wishlist.model.js` (unique `user`, `products` array, `pre(/^find/)` product population), `wishlist.controller.js`, and `wishlist.routes.js` (`GET /wishlists/my`, `POST /wishlists/add/:productId`, `DELETE /wishlists/remove/:productId`, `DELETE /wishlists/clear`) with duplicate (`400`) and active/existence (`404`) guards |
+| **Track 08** | Orders Lifecycle & Status Transitions | `feature/track-08-orders` | **Eng. Omar Abo El Magd** | **Track Owner** — `Order.model.js` (`OrderStatuses`, `PaymentMethods`, `PaymentStatuses`, `AllowedStatusTransitions`, price/timestamp/transition hooks), `order.validation.js`, `order.controller.js`, and `order.routes.js` (`POST /orders`, `GET /orders/my`, `GET /orders/my/:id`, `PATCH /orders/my/:id/cancel`, `GET /orders/admin`, `GET /orders/admin/:id`, `PATCH /orders/admin/:id/status`) with stock restoration and standalone fallback |
+| **Track 09** | Stripe Payments & Webhooks | `feature/track-09-payments` | **Eng. Deema Sameh** | **Track Owner** — `paymentLog.model.js` (`stripeEventId`, `processedStripeEventIds`, `rawResponse`), `config/stripe.js`, `payment.routes.js` (`express.raw` webhook + `protect` checkout), and `payment.controller.js` (`createPaymentIntent` with reuse/cancellation/replacement and `handleStripeWebhook` with signature verification and atomic event-ID idempotency) |
+| **Track 10** | Admin Dashboard & Oversight | `feature/track-10-admin` | **Eng. Eithar Ahmed** | **Track Owner** — `admin.controller.js`, `admin.routes.js`, and `admin.validation.js` covering `GET /admin/dashboard` aggregations, paginated user/order/cart/wishlist oversight (`GET /admin/users`, `GET /admin/users/:id`, `PATCH /admin/users/:id`, `DELETE /admin/users/:id`, `GET /admin/orders`, `GET /admin/orders/:id`, `PATCH /admin/orders/:id/status`, `DELETE /admin/orders/:id`, `GET /admin/carts`, `GET /admin/wishlists`), `role` and `from`/`to` date filters, and self-action guards |
+| **Track 11** | QA Testing Documentation & Automated Verification Suite | `feature/track-11-testing` / `develop` | **Eng. Ahmed Ibrahim Mossa** & **Eng. Amani Ibrahim** | **Eng. Ahmed Ibrahim Mossa:** Automated Jest & Supertest integration and contract audit suite (`tests/`) across per-track suites (`auth.test.js`, `users.test.js`, `catalog.test.js`, `products.test.js`, `cart.test.js`, `wishlist.test.js`, `orders.test.js`, `payments.test.js`, `admin.test.js`) and `tests/audit/contract-audit.test.js` aligned with `docs/openapi.json` and project schemas (`10` suites, `49/49` passing tests). **Eng. Amani Ibrahim:** QA & API/Integration testing reference documentation (`docs/README.md`, `docs/API-Testing.md`, `docs/Integration-Testing.md`). |
 
 ### Ownership Reassignment Record
 
@@ -86,41 +95,41 @@ Throughout the project's development and integration phases, shared engineering 
 Contributions are recorded according to the documented scope of each engineer's work, with enhancements, integration activities, and verification details included where supported by implementation evidence across **Core Team 6**:
 
 * **Eng. Ahmed Ibrahim Mossa (Team Lead — Track 01, Track 03, Integration & Automated Tests):**
-  - *Core Delivery:* Built core Express application setup (`server.js` / `index.js`), Vercel deployment configuration (`vercel.json`), DB connection reuse & graceful shutdown (`config/db.js`), error/validation/auth middlewares, `ApiFeatures`, and full Track 03 user profile, shipping address book, and `/users` endpoints following ownership reassignment.
+  - *Core Delivery:* Built core Express application setup (`server.js` / `index.js`), Vercel deployment configuration (`vercel.json`), DB connection reuse & graceful shutdown (`config/db.js`), error/validation/auth middlewares (`errorMiddleware.js`, `validator.middleware.js`), `ApiError`, `asyncHandler`, `.env.example`, and full Track 03 user profile, shipping address book (with `isDefault` normalization and Joi validation), and `/users` management endpoints following ownership reassignment.
   - Authored the complete OpenAPI 3.0 specification (`docs/openapi.json`) mapping baseline Academy contracts and cross-track enhancements, and implemented the interactive Swagger UI endpoints (`GET /api-docs` and `GET /openapi.json`) in `index.js`.
   - *Engineering Enhancements & Integration Contribution:* Coordinated PR reviews and `develop` integration, including standalone MongoDB fallback safeguards, order/stock consistency refinements, duplicate-key (`409`) and Cloudinary cleanup handling, product slug synchronization, and review-rating recalculation.
-  - *Verification:* Implemented and ran the Jest + Supertest integration and contract-audit suite (`7` suites, `41/41` passing tests on `develop` at commit `7abf788`).
+  - *Verification:* Implemented, separated per-track integration test files (`cart.test.js`, `wishlist.test.js`, `orders.test.js`, `payments.test.js`, `admin.test.js`), aligned contract audit with `docs/openapi.json` and project schemas, and ran the Jest + Supertest integration and contract-audit suite (`10` suites, `49/49` passing tests).
 
-* **Eng. Ahmed Samir (Track 02 — Authentication Business Flows & Account Lifecycle):**
-  - *Core Delivery:* Implemented registration/verification OTP flows, login/logout session token handling, password recovery via OTP, and authenticated password-change OTP workflows.
+* **Eng. Ahmed Samir (Track 02 — Authentication Business Flows, OTP Security & Auth/Role Middlewares):**
+  - *Core Delivery:* Implemented registration/verification OTP flows (`models/OTP.model.js` with TTL index & 3-attempt lock, `utils/generateOTP.js` with HMAC-SHA256 hashing), JWT login/logout session token handling, password recovery via OTP, authenticated password-change OTP workflows with full token revocation (`tokens = []`), and auth/role guards (`middlewares/auth.middleware.js`, `middlewares/role.middleware.js`).
 
 * **Eng. Mohamed Abosamra (Track 04 — Media Upload & Catalog Taxonomy):**
-  - *Core Delivery:* Implemented Cloudinary upload/deletion utilities and catalog modules (`Category`, `SubCategory`, `Brand`) with media and validation support.
+  - *Core Delivery:* Implemented Cloudinary SDK configuration (`config/cloudinary.js`) and buffer-to-stream upload utility (`utils/cloudinaryUpload.js`), image upload and magic-byte content validation middleware (`middlewares/upload.middleware.js` using `multer`, `file-type`, and `sharp`), catalog taxonomy models (`Category`, `SubCategory`, `Brand`), and `/categories` & `/brands` CRUD controllers and routes with subcategory-existence checks, `409` duplicate-name handling, and automatic Cloudinary cleanup on failed creates, image replacements, and deletions.
 
 * **Eng. Amani Ibrahim (Track 05 — Products & Reviews; Track 11 — QA Documentation):**
-  - *Core Delivery & QA Documentation:* Delivered product CRUD, query integration, and review endpoints on `feature/track-05-products`, and authored the QA & API/Integration testing reference documentation (`docs/README.md`, `docs/API-Testing.md`, `docs/Integration-Testing.md`).
+  - *Core Delivery:* Delivered `Product` and `Review` schemas, `product.validation.js`, `ApiFeatures` filtering/search/pagination integration, product CRUD (`GET /products`, `GET /products/search`, `GET /products/:id`, `POST /products`, `PUT /products/update/:id`, `DELETE /products/:id`) with `slug` synchronization and Cloudinary image upload/cleanup, nested product review endpoints with ownership/admin checks and rating recalculation, and authored the QA & API/Integration testing reference documentation (`docs/README.md`, `docs/API-Testing.md`, `docs/Integration-Testing.md`).
 
 * **Eng. Rahma Shoaib (Track 06 — Shopping Cart & Coupons):**
-  - *Core Delivery & Verification:* Implemented cart operations, quantity/stock adjustments, coupon handling, and cart virtuals with iterative self-review and integration alignment.
+  - *Core Delivery & Verification:* Implemented `Cart.model.js` (with `coupon` validation and virtual totals), `cart.validation.js` and `coupon.validation.js` (including unknown-field rejection and quantity/coupon checks), and `cart.controller.js` / `cart.routes.js` covering stock reservation/restoration on add/update/remove/clear, coupon application/removal/revalidation (`SAVE10`, `SAVE20`, `SAVE50`, `SAVE80`, `OFF50`), and standalone MongoDB fallback.
 
 * **Eng. Batoul Ahmed (Track 07 — Wishlist Management):**
-  - *Core Delivery:* Implemented the `Wishlist` schema, validation, controller, and `/wishlists` routes with product population and user-scoped access checks.
+  - *Core Delivery:* Implemented `Wishlist.model.js` (with `pre(/^find/)` product population), `wishlist.controller.js`, and `wishlist.routes.js` covering `GET /wishlists/my`, `POST /wishlists/add/:productId`, `DELETE /wishlists/remove/:productId`, and `DELETE /wishlists/clear` with duplicate checks, active product checks, and populated responses.
 
 * **Eng. Omar Abo El Magd (Track 08 — Orders Lifecycle):**
-  - *Core Delivery:* Implemented the `Order` schema, order creation and cancellation flows, stock restoration on cancellation, and status transition handling with `Joi` validation.
+  - *Core Delivery:* Implemented `Order.model.js` (with `AllowedStatusTransitions` and price/timestamp validation hooks), `order.validation.js`, `order.controller.js` (`createOrder`, `getMyOrders`, `getMyOrderById`, `cancelOrder`, `adminGetOrders`, `adminGetOrderById`, `adminUpdateOrderStatus`), and `order.routes.js` with stock restoration on cancellation and standalone MongoDB fallback.
 
 * **Eng. Deema Sameh (Track 09 — Stripe Payments & Webhooks):**
-  - *Core Delivery & Engineering Enhancements:* Implemented Stripe `PaymentIntent` creation/reuse, raw-body webhook signature verification, duplicate-event checks (`stripeEventId` / `processedStripeEventIds`), and payment logging in `PaymentLog` through iterative review cycles.
+  - *Core Delivery:* Implemented `paymentLog.model.js`, `config/stripe.js`, `payment.routes.js`, and `payment.controller.js` covering server-authoritative `PaymentIntent` creation/reuse/cancellation, sanitized Stripe snapshots, raw-body webhook signature verification, and atomic idempotent event processing.
 
-* **Eng. Eithar Ahmed (Track 10 — Admin Dashboard & Oversight Controls):**
-  - *Core Delivery & Engineering Enhancements:* Delivered `/admin` routes, `Joi` validation schemas, and dashboard aggregation logic (`totalRevenue`, `growthRate`, `orderStatusCounts`, `topProducts`, `dailyRevenue`) alongside admin views for users, orders, carts, and wishlists.
+* **Eng. Eithar Ahmed (Track 10 — Admin Dashboard & Oversight):**
+  - *Core Delivery:* Implemented `admin.controller.js`, `admin.routes.js`, and `admin.validation.js` covering dashboard aggregations (`GET /admin/dashboard`), paginated user/order/cart/wishlist endpoints with `role` and `from`/`to` filters, user role/delete guards, order status/note/delete management, and `express-validator` validation.
 
 ---
 
 
 ## 5. Meeting Cadence, Progress Reports, Minutes & Decision Governance
 
-All schedules below use **Cairo Local Time** and reflect the active team cadence as of the last update (`2026-12-09`):
+All schedules below use **Cairo Local Time** and reflect the active team cadence as of the last update (`2026-12-13`):
 
 ### 5.1 Progress Reports (3x Weekly)
 
@@ -152,7 +161,7 @@ flowchart LR
 
 * **Four-Tier Release Flow:** The team follows a four-stage branching model (`feature/track-*` -> `develop` -> `staging` -> `main`) separating feature implementation, integration hardening, staging verification, and final release delivery.
 
-* **Completed Delivery & Verification Status:** All 11 engineering tracks, dual local/Vercel deployment infrastructure (vercel.json, server.js, config/db.js), and testing documentation have been integrated on develop, verified with `npm test` (`7/7` suites, `41/41` passing tests), and promoted through `staging` into `main` as the completed release baseline.
+* **Completed Delivery & Verification Status:** All 11 engineering tracks, dual local/Vercel deployment infrastructure (`vercel.json`, `server.js`, `config/db.js`), and testing documentation have been integrated on develop, verified with `npm test` (`10/10` suites, `49/49` passing tests), and promoted through `staging` into `main` as the completed release baseline.
 
 ---
 
@@ -177,5 +186,6 @@ flowchart LR
     * [README.md](../README.md) — Main project entry point covering overview, setup instructions, architecture summary, API entry points, and team introduction.
     * [PROJECT_ARCHITECTURE_AND_TECHNICAL_GUIDE.md](./PROJECT_ARCHITECTURE_AND_TECHNICAL_GUIDE.md) — Technical reference covering architecture, infrastructure, schemas, endpoints, security, and automated verification.
     * [TEAM_WORKFLOW_AND_GOVERNANCE.md](./TEAM_WORKFLOW_AND_GOVERNANCE.md) — Organizational reference covering team charter, track ownership, ownership reassignment, member contributions, meeting/reporting governance, Git workflow, and release management.
-    * [Testing & Quality Assurance Documentation Index](./README.md) — Index linking [API Testing Guide](./API-Testing.md) and [Integration Testing Guide](./Integration-Testing.md) .
+    * [OpenAPI 3.0 Specification](./openapi.json)
+    * [Testing & Quality Assurance Documentation Index](./README.md) — Index linking [API Testing Guide](./API-Testing.md) and [Integration Testing Guide](./Integration-Testing.md).
 ---

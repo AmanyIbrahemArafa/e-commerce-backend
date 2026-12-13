@@ -60,7 +60,8 @@ export const Register = async (req, res) => {
         });
     } catch (error) {
         res.status(500).send({
-            message: error.message
+            success: false,
+            message: error.message,
         });
     }
 };
@@ -117,7 +118,10 @@ export const Verify_OTP = async (req, res) => {
             message: "Email verified. Account created successfully."
         });
     } catch (error) {
-        return res.status(500).json({ success: false, message: error.message });
+        return res.status(500).json({ 
+            success: false, 
+            message: error.message,
+        });
     }
 };
 
@@ -210,7 +214,7 @@ export const LogOut = async (req, res) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: "Require Auth"
+            message: error.message,
         });
     }
 };
@@ -259,7 +263,7 @@ export const forgotPassword_sendOTP = async (req, res) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: error.message
+            message: error.message,
         });
     }
 };
@@ -282,7 +286,7 @@ export const forgotPassword_verifyOTP = async (req, res) => {
         if (!pending) {
             return res.status(400).json({
                 success: false,
-                message: "No pending registration found or it expired. Please try again."
+                message: "No pending password reset request found or it expired. Please request a new OTP."
             });
         }
 
@@ -321,7 +325,7 @@ export const forgotPassword_verifyOTP = async (req, res) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: error.message
+            message: error.message,
         });
     }
 };
@@ -378,7 +382,7 @@ export const changePassword_sendOTP = async (req, res) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: error.message
+            message: error.message,
         });
     }
 };
@@ -453,7 +457,7 @@ export const changePassword_verifyOTP = async (req, res) => {
     } catch (error) {
         return res.status(500).json({
             success: false,
-            message: error.message
+            message: error.message,
         });
     }
 };

@@ -32,12 +32,9 @@ const reviewSchema = new mongoose.Schema(
 reviewSchema.index({ product: 1, user: 1 }, { unique: true });
 
 reviewSchema.statics.calcAverageRating = async function (productId) {
-  const Product = mongoose.model('Product');
-  if (typeof Product.calcAverageRating === 'function') {
-    await Product.calcAverageRating(productId);
-    return;
-  }
+  if (!productId) return;
 
+  const Product = mongoose.model('Product');
   const objectId =
     typeof productId === 'string'
       ? new mongoose.Types.ObjectId(productId)
@@ -67,18 +64,6 @@ reviewSchema.statics.calcAverageRating = async function (productId) {
     });
   }
 };
-
-reviewSchema.post('save', async function () {
-  if (this.product) {
-    await this.constructor.calcAverageRating(this.product);
-  }
-});
-
-reviewSchema.post('findOneAndDelete', async function (doc) {
-  if (doc && doc.product) {
-    await doc.constructor.calcAverageRating(doc.product);
-  }
-});
 
 const Review = mongoose.model('Review', reviewSchema);
 

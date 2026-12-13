@@ -5,6 +5,7 @@ import { clearDatabase } from '../helpers/db.helper.js';
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_jwt_secret_key_for_jest';
 process.env.JWT_EXPIRE = process.env.JWT_EXPIRE || '1d';
+process.env.OTP_SECRET = process.env.OTP_SECRET || 'test_otp_secret_key_for_jest';
 
 const sendEmailMock = jest.fn().mockResolvedValue(true);
 let blockOtpRequests = false;
@@ -54,7 +55,7 @@ describe('Auth Integration Endpoints (/auth)', () => {
   test('POST /auth/register/send-otp -> creates pending OTP and sends email', async () => {
     const res = await request(app).post('/auth/register/send-otp').send(baseUser);
 
-    expect([200, 201]).toContain(res.status);
+    expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
     expect(sendEmailMock).toHaveBeenCalledTimes(1);
 
@@ -89,7 +90,7 @@ describe('Auth Integration Endpoints (/auth)', () => {
       otp: plainOtp,
     });
 
-    expect([200, 201]).toContain(res.status);
+    expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
 
     const createdUser = await User.findOne({ email: baseUser.email });
@@ -103,22 +104,30 @@ describe('Auth Integration Endpoints (/auth)', () => {
     expect(remainingOtp).toBeNull();
   });
 
-  test('POST /auth/verify-otp -> rejects invalid OTP and increments attempts', async () => {
+  test('POST /auth/verify-otp -> increments attempts on wrong OTP and locks with 429 after max attempts', async () => {
     await request(app).post('/auth/register/send-otp').send(baseUser);
 
-    const res = await request(app).post('/auth/verify-otp').send({
+    for (let i = 1; i <= 3; i += 1) {
+      const res = await request(app).post('/auth/verify-otp').send({
+        email: baseUser.email,
+        otp: '999999',
+      });
+      expect(res.status).toBe(400);
+      expect(res.body.success).toBe(false);
+    }
+
+    const lockedRes = await request(app).post('/auth/verify-otp').send({
       email: baseUser.email,
       otp: '999999',
     });
+    expect(lockedRes.status).toBe(429);
+    expect(lockedRes.body.success).toBe(false);
 
-    expect(res.status).toBe(400);
-    expect(res.body.success).toBe(false);
-
-    const pending = await OTP.findOne({
+    const remainingOtp = await OTP.findOne({
       email: baseUser.email,
       purpose: 'register',
     });
-    expect(pending.attempts).toBe(1);
+    expect(remainingOtp).toBeNull();
   });
 
   test('POST /auth/verify-otp -> rejects expired OTP with 400 and cleans up', async () => {
@@ -203,6 +212,16 @@ describe('Auth Integration Endpoints (/auth)', () => {
   // --------------------------------------------------------------------------
   // 3. Forgot Password Flow
   // --------------------------------------------------------------------------
+  test('POST /auth/forgot-password/send-otp -> returns generic 200 without sending email for unknown email', async () => {
+    const res = await request(app)
+      .post('/auth/forgot-password/send-otp')
+      .send({ email: 'nonexistent.user@example.com' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(sendEmailMock).not.toHaveBeenCalled();
+  });
+
   test('POST /auth/forgot-password/send-otp & verify-otp -> resets password and invalidates old tokens & password', async () => {
     const user = await User.create({ ...baseUser, isVerified: true });
 
@@ -262,7 +281,7 @@ describe('Auth Integration Endpoints (/auth)', () => {
   // --------------------------------------------------------------------------
   // 4. Change Password Flow
   // --------------------------------------------------------------------------
-  test('POST /auth/change-password/send-otp & PATCH /auth/change-password/verify-otp -> changes password', async () => {
+  test('POST /auth/change-password/send-otp & PATCH /auth/change-password/verify-otp -> validates guards, updates password & revokes active tokens', async () => {
     await User.create({ ...baseUser, isVerified: true });
 
     const loginRes = await request(app).post('/auth/login').send({
@@ -270,6 +289,13 @@ describe('Auth Integration Endpoints (/auth)', () => {
       password: baseUser.password,
     });
     const { token } = loginRes.body;
+
+    // Rejects wrong currentPassword with 401
+    const wrongCurrentRes = await request(app)
+      .post('/auth/change-password/send-otp')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ currentPassword: 'WrongCurrent@123' });
+    expect(wrongCurrentRes.status).toBe(401);
 
     const sendOtpRes = await request(app)
       .post('/auth/change-password/send-otp')
@@ -283,6 +309,16 @@ describe('Auth Integration Endpoints (/auth)', () => {
       { otp: hashOTP(changeOtp), expiresAt: new Date(Date.now() + 5 * 60 * 1000) }
     );
 
+    // Rejects reusing the same password with 400
+    const samePassRes = await request(app)
+      .patch('/auth/change-password/verify-otp')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        otp: changeOtp,
+        newPassword: baseUser.password,
+      });
+    expect(samePassRes.status).toBe(400);
+
     const newPassword = 'ChangedPass@789';
     const verifyChangeRes = await request(app)
       .patch('/auth/change-password/verify-otp')
@@ -294,6 +330,12 @@ describe('Auth Integration Endpoints (/auth)', () => {
 
     expect(verifyChangeRes.status).toBe(200);
     expect(verifyChangeRes.body.success).toBe(true);
+
+    // Old session token must be revoked after password change
+    const oldTokenAfterChange = await request(app)
+      .get('/auth/me')
+      .set('Authorization', `Bearer ${token}`);
+    expect(oldTokenAfterChange.status).toBe(401);
 
     const reloginRes = await request(app).post('/auth/login').send({
       email: baseUser.email,
