@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Core Team 6 — E-Commerce Backend API",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Comprehensive OpenAPI 3.0 specification and interactive Swagger documentation (/api-docs, /openapi.json) for Core Team 6 E-Commerce Backend API, covering the SEF Academy baseline contract alongside all enhancements and hardening across Tracks 01–11.",
     "contact": {
       "name": "Core Team 6 — GitHub Repository",
@@ -99,7 +99,12 @@
         "description": "Missing or invalid authentication token",
         "content": {
           "application/json": {
-            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": {
+              "success": false,
+              "message": "Not authorized, token failed",
+              "statusCode": 401
+            }
           }
         }
       },
@@ -115,7 +120,12 @@
         "description": "Requested resource was not found",
         "content": {
           "application/json": {
-            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": {
+              "success": false,
+              "message": "Requested resource was not found",
+              "statusCode": 404
+            }
           }
         }
       },
@@ -153,30 +163,107 @@
           "statusCode": { "type": "integer", "example": 400 }
         }
       },
-      "CloudinaryImage": {
+      "PaginationMeta": {
         "type": "object",
-        "required": ["url", "public_id"],
+        "description": "Pagination metadata returned by paginated list endpoints.",
         "properties": {
-          "url": { "type": "string", "format": "uri" },
-          "public_id": { "type": "string" }
+          "total": { "type": "integer", "example": 25 },
+          "count": { "type": "integer", "example": 10 },
+          "page": { "type": "integer", "example": 1 },
+          "limit": { "type": "integer", "example": 10 },
+          "totalPages": { "type": "integer", "example": 3 }
         }
+      },
+      "User": {
+        "type": "object",
+        "description": "User representation. Password is select: false and omitted; sensitive auth/reset fields and tokens are stripped by toJSON/sanitizeUser; /users endpoints return id while /auth/me returns _id.",
+        "properties": {
+          "id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
+          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
+          "username": { "type": "string", "example": "ahmed_mossa" },
+          "email": { "type": "string", "format": "email", "example": "ahmed@example.com" },
+          "phone": { "type": "string", "nullable": true, "example": "+201012345678" },
+          "avatar": { "type": "string", "format": "uri", "nullable": true },
+          "role": { "type": "string", "enum": ["customer", "admin"], "default": "customer" },
+          "isVerified": { "type": "boolean", "default": false },
+          "addresses": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ShippingAddress" }
+          },
+          "wishlist": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "OTP": {
+        "type": "object",
+        "description": "Temporary OTP verification record (Track 02 - Authentication) with compound unique index on (email, purpose) and MongoDB TTL auto-expiry on expiresAt (expires: 0).",
+        "required": ["email", "otp", "expiresAt", "purpose", "userData"],
+        "properties": {
+          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d9" },
+          "email": { "type": "string", "format": "email", "example": "ahmed@example.com" },
+          "otp": { "type": "string", "description": "HMAC-SHA256 hashed 6-digit OTP code" },
+          "expiresAt": { "type": "string", "format": "date-time" },
+          "purpose": {
+            "type": "string",
+            "enum": ["register", "forgotPassword", "changePassword"],
+            "example": "register"
+          },
+          "userData": {
+            "type": "object",
+            "description": "Staged registration payload or target email metadata"
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "default": 0
+          }
+        }
+      },
+      "ShippingAddress": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ShippingAddressInput" },
+          {
+            "type": "object",
+            "properties": {
+              "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d2" },
+              "building": {
+                "type": "string",
+                "nullable": true,
+                "example": "Building 12",
+                "description": "Present in User.addresses schema, not updated via POST or PATCH /users/addresses/:addressId."
+              }
+            }
+          }
+        ]
       },
       "ShippingAddressInput": {
         "type": "object",
         "description": "Payload for adding a shipping address in Track 03 (up to 10 addresses per user; extra fields are filtered by controller allowlist).",
-        "required": ["fullName", "phone", "country", "city"],
-        "anyOf": [
-          { "required": ["street"] },
-          { "required": ["address"] }
-        ],
+        "required": ["fullName", "phone", "country", "city", "address"],
         "properties": {
           "label": { "type": "string", "minLength": 2, "maxLength": 40, "example": "Home" },
           "fullName": { "type": "string", "minLength": 2, "maxLength": 100, "example": "Ahmed Mossa" },
           "phone": { "type": "string", "pattern": "^[+]?[0-9\\s()-]{7,20}$", "example": "+201012345678" },
           "country": { "type": "string", "minLength": 2, "maxLength": 80, "example": "Egypt" },
           "city": { "type": "string", "minLength": 2, "maxLength": 80, "example": "Cairo" },
-          "street": { "type": "string", "minLength": 2, "maxLength": 200, "example": "El-Tahrir St" },
-          "address": { "type": "string", "minLength": 2, "maxLength": 250, "example": "12 Tahrir St, Apt 4" },
+          "street": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200,
+            "example": "El-Tahrir St",
+            "description": "Optional street name alongside detailed address."
+          },
+          "address": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 250,
+            "example": "12 Tahrir St, Apt 4",
+            "description": "Required detailed shipping address."
+          },
           "postalCode": {
             "type": "string",
             "pattern": "^([a-zA-Z0-9\\s-]{3,15}|)$",
@@ -210,72 +297,6 @@
           "isDefault": { "type": "boolean", "default": false }
         }
       },
-      "ShippingAddress": {
-        "allOf": [
-          { "$ref": "#/components/schemas/ShippingAddressInput" },
-          {
-            "type": "object",
-            "properties": {
-              "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d2" },
-              "building": {
-                "type": "string",
-                "nullable": true,
-                "example": "Building 12",
-                "description": "Present in User.addresses schema, not updated via POST or PATCH /users/addresses/:addressId."
-              }
-            }
-          }
-        ]
-      },
-      "User": {
-        "type": "object",
-        "description": "User representation. Password is select: false and omitted; sensitive auth/reset fields and tokens are stripped by toJSON/sanitizeUser; /users endpoints return id while /auth/me returns _id.",
-        "properties": {
-          "id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
-          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
-          "username": { "type": "string", "example": "ahmed_mossa" },
-          "email": { "type": "string", "format": "email", "example": "ahmed@example.com" },
-          "phone": { "type": "string", "nullable": true, "example": "+201012345678" },
-          "avatar": { "type": "string", "format": "uri", "nullable": true },
-          "role": { "type": "string", "enum": ["customer", "admin"], "default": "customer" },
-          "isVerified": { "type": "boolean", "default": false },
-          "addresses": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/ShippingAddress" }
-          },
-          "wishlist": {
-            "type": "array",
-            "items": { "type": "string" }
-          },
-          "createdAt": { "type": "string", "format": "date-time" }
-        }
-      },   
-      "OTP": {
-        "type": "object",
-        "description": "Temporary OTP verification record (Track 02 - Authentication) with compound unique index on (email, purpose) and MongoDB TTL auto-expiry on expiresAt (expires: 0).",
-        "required": ["email", "otp", "expiresAt", "purpose", "userData"],
-        "properties": {
-          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d9" },
-          "email": { "type": "string", "format": "email", "example": "ahmed@example.com" },
-          "otp": { "type": "string", "description": "HMAC-SHA256 hashed 6-digit OTP code" },
-          "expiresAt": { "type": "string", "format": "date-time" },
-          "purpose": {
-            "type": "string",
-            "enum": ["register", "forgotPassword", "changePassword"],
-            "example": "register"
-          },
-          "userData": {
-            "type": "object",
-            "description": "Staged registration payload or target email metadata"
-          },
-          "attempts": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 3,
-            "default": 0
-          }
-        }
-      },
       "Category": {
         "type": "object",
         "description": "Category schema (Track 04 - Media & Categories, Brands) with unique name and Cloudinary image metadata.",
@@ -284,12 +305,11 @@
           "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0e1" },
           "name": { "type": "string", "example": "Electronics" },
           "description": { "type": "string", "nullable": true, "example": "Devices and accessories" },
-          "image": { "$ref": "#/components/schemas/CloudinaryImage" },
+          "image": { "$ref": "#/components/schemas/ProductImage"},
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" }
         }
       },
-
       "Brand": {
         "type": "object",
         "description": "Brand schema (Track 04 - Media & Categories, Brands) with unique name and Cloudinary image metadata.",
@@ -298,7 +318,7 @@
           "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0e2" },
           "name": { "type": "string", "example": "Sony" },
           "description": { "type": "string", "nullable": true, "example": "Consumer electronics brand" },
-          "image": { "$ref": "#/components/schemas/CloudinaryImage" },
+          "image": { "$ref": "#/components/schemas/ProductImage" },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" }
         }
@@ -321,7 +341,7 @@
           "imageCover": { "type": "string", "example": "https://res.cloudinary.com/demo/image/upload/v1/cover.jpg" },
           "images": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/CloudinaryImage" }
+            "items": { "$ref": "#/components/schemas/ProductImage" }
           },
           "category": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0e1" },
           "subcategory": { "type": "string", "nullable": true, "example": "65f1a2b3c4d5e6f7a8b9c0e3" },
@@ -350,6 +370,14 @@
           "updatedAt": { "type": "string", "format": "date-time" }
         }
       },
+      "ProductImage": {
+        "type": "object",
+        "required": ["url", "public_id"],
+        "properties": {
+          "url": { "type": "string", "format": "uri" },
+          "public_id": { "type": "string" }
+        }
+      },
       "Cart": {
         "type": "object",
         "description": "Cart schema (Track 06 - Cart & Coupons) with unique user reference, items snapshot, optional coupon sub-document, timestamps, and dynamic virtuals rounded to 2 decimal places (subtotal, discountAmount, total, itemCount).",
@@ -359,17 +387,7 @@
           "user": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
           "items": {
             "type": "array",
-            "items": {
-              "type": "object",
-              "required": ["product", "name", "price", "quantity"],
-              "properties": {
-                "product": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f1" },
-                "name": { "type": "string", "example": "Wireless Noise-Cancelling Headphones" },
-                "image": { "type": "string", "example": "https://res.cloudinary.com/demo/image/upload/v1/cover.jpg" },
-                "price": { "type": "number", "minimum": 0, "example": 1200 },
-                "quantity": { "type": "integer", "minimum": 1, "example": 2 }
-              }
-            }
+            "items": { "$ref": "#/components/schemas/CartItem" }
           },
           "coupon": {
             "type": "object",
@@ -386,6 +404,19 @@
           "itemCount": { "type": "integer", "example": 2 },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CartItem": {
+        "type": "object",
+        "description": "Line item inside a shopping cart snapshot.",
+        "required": ["product", "name", "price", "quantity"],
+        "properties": {
+          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f5" },
+          "product": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f1" },
+          "name": { "type": "string", "example": "Wireless Noise-Cancelling Headphones" },
+          "image": { "type": "string", "example": "https://res.cloudinary.com/your-cloud-name/image/upload/v1/products/cover.jpg" },
+          "price": { "type": "number", "minimum": 0, "example": 1200 },
+          "quantity": { "type": "integer", "minimum": 1, "example": 2 }
         }
       },
       "Wishlist": {
@@ -412,12 +443,9 @@
         "properties": {
           "_id": { "type": "string" },
           "user": { "type": "string" },
-          "items": { "type": "array", "items": { "type": "object" } },
-          "shippingAddress": { "$ref": "#/components/schemas/ShippingAddress" },
-          "paymentMethod": {
-            "type": "string",
-            "enum": ["cash", "stripe", "paypal", "paymob"],
-            "default": "cash"
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/OrderItem" }
           },
           "paymentStatus": {
             "type": "string",
@@ -442,6 +470,19 @@
           "adminNote": { "type": "string" }
         }
       },
+      "OrderItem": {
+        "type": "object",
+        "description": "Line item snapshot persisted within an order.",
+        "required": ["product", "name", "price", "quantity"],
+        "properties": {
+          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f7" },
+          "product": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f1" },
+          "name": { "type": "string", "example": "Wireless Noise-Cancelling Headphones" },
+          "image": { "type": "string", "example": "https://res.cloudinary.com/your-cloud-name/image/upload/v1/products/cover.jpg" },
+          "price": { "type": "number", "minimum": 0, "example": 1200 },
+          "quantity": { "type": "integer", "minimum": 1, "example": 1 }
+        }
+      },
       "PaymentLog": {
         "type": "object",
         "description": "Enhancement (x-origin: enhanced, x-track: Track 09 - Stripe Payments & Webhooks): Tracks Stripe PaymentIntent attempts and webhook event IDs for idempotency and auditability.",
@@ -462,6 +503,20 @@
           "paymentMethodType": { "type": "string", "nullable": true },
           "receiptUrl": { "type": "string", "nullable": true },
           "rawResponse": { "type": "object", "nullable": true }
+        }
+      },
+      "AdminDashboard": {
+        "type": "object",
+        "description": "Aggregated admin dashboard analytics payload returned by GET /admin/dashboard.",
+        "properties": {
+          "totalRevenue": { "type": "number", "example": 15400 },
+          "growthRate": { "type": "number", "example": 12.5 },
+          "totalOrders": { "type": "integer", "example": 48 },
+          "orderStatusCounts": { "type": "object" },
+          "topProducts": { "type": "array", "items": { "type": "object" } },
+          "dailyRevenue": { "type": "array", "items": { "type": "object" } },
+          "recentOrders": { "type": "array", "items": { "$ref": "#/components/schemas/Order" } },
+          "totalCustomers": { "type": "integer", "example": 30 }
         }
       }
     }
@@ -861,7 +916,7 @@
       "post": {
         "tags": ["Users & Addresses"],
         "summary": "Add a shipping address",
-        "description": "Adds up to 10 shipping addresses (requiring fullName, phone, country, city, and at least one of street or address) and normalizes default address selection.",
+        "description": "Adds up to 10 shipping addresses (requiring fullName, phone, country, city, and address) and normalizes default address selection.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "enhanced",
         "x-track": "Track 03 - User Profiles, Address Book & Users Management",
@@ -2089,7 +2144,14 @@
         "x-origin": "enhanced",
         "x-track": "Track 10 - Admin Dashboard",
         "responses": {
-          "200": { "description": "Dashboard analytics payload" },
+          "200": {
+            "description": "Dashboard analytics payload",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminDashboard" }
+              }
+            }
+          },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" }
         }

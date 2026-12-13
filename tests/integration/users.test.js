@@ -87,13 +87,13 @@ describe('Infra & Users Integration Endpoints (/, /health, /api-docs & /users)',
     expect(forbiddenRes.body.success).toBe(false);
   });
 
-  // --------------------------------------------------------------------------
+// --------------------------------------------------------------------------
   // 2. Address Book Endpoints
   // --------------------------------------------------------------------------
   test('POST / GET / PATCH / DELETE /users/addresses -> full address lifecycle & validation', async () => {
     const { token } = await createAuthenticatedUser();
 
-    const missingStreetAndAddress = await request(app)
+    const missingAddress = await request(app)
       .post('/users/addresses')
       .set('Authorization', `Bearer ${token}`)
       .send({
@@ -102,8 +102,9 @@ describe('Infra & Users Integration Endpoints (/, /health, /api-docs & /users)',
         phone: '01012345678',
         country: 'Saudi Arabia',
         city: 'Jeddah',
+        street: 'Prince Sultan St',
       });
-    expect(missingStreetAndAddress.status).toBe(400);
+    expect(missingAddress.status).toBe(400);
 
     const createRes = await request(app)
       .post('/users/addresses')
@@ -161,6 +162,7 @@ describe('Infra & Users Integration Endpoints (/, /health, /api-docs & /users)',
         country: 'Saudi Arabia',
         city: 'Jeddah',
         street: 'Prince Sultan St',
+        address: 'Al Rawdah District',
         isDefault: true,
       });
     expect(firstRes.status).toBe(201);

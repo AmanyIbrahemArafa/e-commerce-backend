@@ -163,9 +163,7 @@ erDiagram
     USER ||--o{ REVIEW : "writes (1:N)"
     USER ||--o{ PRODUCT : "creates (1:N)"
     USER ||--o{ PAYMENTLOG : "initiates (1:N)"
-    CATEGORY ||--o{ SUBCATEGORY : "contains (1:N)"
     CATEGORY ||--o{ PRODUCT : "classifies (1:N)"
-    SUBCATEGORY ||--o{ PRODUCT : "refines (0..1:N)"
     BRAND ||--o{ PRODUCT : "brands (0..1:N)"
     PRODUCT ||--o{ REVIEW : "receives (1:N)"
     ORDER ||--o{ PAYMENTLOG : "records (1:N)"
@@ -302,9 +300,9 @@ For local Stripe webhook testing, forward events using the Stripe CLI to `http:/
 
 ## 8. API Domain Map, Schemas & Examples
 
-### Core Mongoose Models (11)
+### Core Mongoose Models
 
-`User`, `OTP`, `Category`, `SubCategory`, `Brand`, `Product`, `Review`, `Cart`, `Wishlist`, `Order`, and `PaymentLog`.
+`User`, `OTP`, `Category`, `Brand`, `Product`, `Review`, `Cart`, `Wishlist`, `Order`, and `PaymentLog`.
 
 ### Endpoint Domains
 
@@ -313,7 +311,7 @@ For local Stripe webhook testing, forward events using the Stripe CLI to `http:/
 | **Health & Root** | `/`, `/health`, `/openapi.json`, `/api-docs` | `Public` | Root status, health check, OpenAPI 3.0 spec, interactive Swagger UI, `404` and centralized error responses |
 | **Authentication** | `/auth` | `Public` / `Authenticated` | `POST /register/send-otp`, `POST /verify-otp`, `POST /login`, `POST /logout`, `POST /forgot-password/send-otp`, `POST /forgot-password/verify-otp`, `POST /change-password/send-otp`, `PATCH /change-password/verify-otp`, `GET /me` |
 | **Users & Addresses** | `/users` | `Authenticated` / `Admin Only` | `GET /profile`, `PATCH /profile`, `POST/GET/PATCH/DELETE /addresses`, admin user endpoints (`/add`, `/all`, `/:id`) |
-| **Catalog & Brands** | `/categories`, `/brands` *(SubCategory module in codebase)* | `Public` / `Admin Only` | Category & Brand CRUD, Cloudinary media upload/cleanup, and duplicate name (`409`) protection |
+| **Catalog & Brands** | `/categories`, `/brands` | `Public` / `Admin Only` | Category & Brand CRUD, Cloudinary media upload/cleanup, and duplicate name (`409`) protection |
 | **Products & Reviews** | `/products` | `Public` / `Authenticated` / `Admin Only` | `GET /`, `GET /search`, `GET /:id`, admin `POST /`, `PUT /update/:id`, `DELETE /:id`, nested `GET/POST /:productId/reviews`, and `GET/PATCH/DELETE /:productId/reviews/:id` |
 | **Cart** | `/carts` | `Authenticated` | `GET /`, `POST /items`, `PATCH /items`, `DELETE /items/:productId`, `POST/DELETE /coupon`, `DELETE /clear` |
 | **Wishlist** | `/wishlists` | `Authenticated` | `GET /my`, `POST /add/:productId`, `DELETE /remove/:productId`, `DELETE /clear` |

@@ -137,7 +137,8 @@ export const updateProfileSchema = Joi.object({
 
 /**
  * Validates payload for adding a new shipping address to the user's address book.
- * Requires either `street` or `address` to ensure compatibility across frontends.
+ * Requires `address` as a mandatory field while preserving optional `street`,
+ * `label`, `postalCode`, and `isDefault` fields.
  * Used in: POST /users/addresses
  */
 export const addAddressSchema = Joi.object({
@@ -155,14 +156,14 @@ export const addAddressSchema = Joi.object({
     'any.required': 'City is required',
   }),
   street: addressFields.street.optional(),
-  address: addressFields.address.optional(),
+  address: addressFields.address.required().messages({
+    'any.required': 'Detailed address is required',
+  }),
   postalCode: addressFields.postalCode.optional(),
   isDefault: addressFields.isDefault.optional(),
 })
-  .or('street', 'address')
   .unknown(false)
   .messages({
-    'object.missing': 'Either street or detailed address is required',
     'object.unknown': 'Field "{#label}" is not allowed in shipping address',
   });
 
