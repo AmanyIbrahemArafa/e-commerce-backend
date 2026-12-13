@@ -2,9 +2,9 @@
  * ============================================================================
  * File: validations/admin.validation.js
  * Track: Track 10 - Analytics & Admin Dashboard
- * Description: Validation rules for admin routes (Users, Orders) using
- *              express-validator. Ensures valid ObjectIds, allowed roles/statuses,
- *              and sanitized query parameters.
+ * Description: Validation rules for admin routes (Users, Orders, Carts,
+ *              Wishlists) using express-validator. Ensures valid ObjectIds,
+ *              allowed roles/statuses, and sanitized query/body parameters.
  * ============================================================================
  */
 
@@ -19,7 +19,7 @@ const ALLOWED_ORDER_STATUSES = [
   'shipped',
   'delivered',
   'cancelled',
-  'returned'
+  'returned',
 ];
 
 const attachValidatedData = (req, _res, next) => {
@@ -34,6 +34,21 @@ export const mongoIdValidator = [
     .trim()
     .isMongoId()
     .withMessage('Invalid ID format'),
+  validatorMiddleware,
+  attachValidatedData,
+];
+
+export const paginationQueryValidator = [
+  query('page')
+    .optional()
+    .isInt({ min: 1 })
+    .withMessage('Page must be a positive integer')
+    .toInt(),
+  query('limit')
+    .optional()
+    .isInt({ min: 1, max: 100 })
+    .withMessage('Limit must be an integer between 1 and 100')
+    .toInt(),
   validatorMiddleware,
   attachValidatedData,
 ];
@@ -116,17 +131,30 @@ export const updateOrderStatusValidator = [
     .isMongoId()
     .withMessage('Invalid order ID format'),
   body('status')
+    .optional()
     .trim()
     .notEmpty()
-    .withMessage('Order status is required')
+    .withMessage('Order status cannot be empty')
     .isIn(ALLOWED_ORDER_STATUSES)
     .withMessage(`Status must be one of: ${ALLOWED_ORDER_STATUSES.join(', ')}`),
+  body('adminNote')
+    .optional()
+    .isString()
+    .withMessage('adminNote must be a string')
+    .trim()
+    .isLength({ max: 1000 })
+    .withMessage('adminNote must not exceed 1000 characters'),
   body()
     .custom((value) => {
-      const allowedKeys = new Set(['status']);
+      const allowedKeys = new Set(['status', 'adminNote']);
       const extraKeys = Object.keys(value || {}).filter((k) => !allowedKeys.has(k));
       if (extraKeys.length > 0) {
         throw new Error(`Unexpected fields: ${extraKeys.join(', ')}`);
+      }
+      const hasStatus = value?.status !== undefined;
+      const hasAdminNote = value?.adminNote !== undefined;
+      if (!hasStatus && !hasAdminNote) {
+        throw new Error('At least one of status or adminNote is required');
       }
       return true;
     }),

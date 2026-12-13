@@ -5,8 +5,8 @@
  * Owner: Eithar Ahmed
  * Description: Production-grade controller for admin operations including
  *              dashboard analytics, user management, order management,
- *              and retrieving active carts and wishlists. Utilizes asyncHandler
- *              and ApiError for unified error handling across the application.
+ *              and retrieving paginated active carts and wishlists. Utilizes
+ *              asyncHandler and ApiError for unified error handling.
  * ============================================================================
  */
 
@@ -18,6 +18,15 @@ import Wishlist from '../models/Wishlist.model.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import ApiError from '../utils/apiError.js';
 
+const getQueryInput = (req) => req.validatedData || req.validatedQuery || req.query || {};
+
+const getPagination = (source) => {
+  const page = Math.max(parseInt(source.page, 10) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(source.limit, 10) || 10, 1), 100);
+  const skip = (page - 1) * limit;
+  return { page, limit, skip };
+};
+
 // ==================== Dashboard ====================
 
 // @desc    Get Dashboard Stats
@@ -27,7 +36,7 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
   // 1. إجمالي الإيرادات
   const revenueResult = await Order.aggregate([
     { $match: { status: 'delivered' } },
-    { $group: { _id: null, total: { $sum: '$totalPrice' } } }
+    { $group: { _id: null, total: { $sum: '$totalPrice' } } },
   ]);
   const totalRevenue = revenueResult[0]?.total || 0;
 
@@ -39,13 +48,18 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
 
   const thisMonthRevenueResult = await Order.aggregate([
     { $match: { status: 'delivered', createdAt: { $gte: startOfThisMonth } } },
-    { $group: { _id: null, total: { $sum: '$totalPrice' } } }
+    { $group: { _id: null, total: { $sum: '$totalPrice' } } },
   ]);
   const thisMonthRevenue = thisMonthRevenueResult[0]?.total || 0;
 
   const lastMonthRevenueResult = await Order.aggregate([
-    { $match: { status: 'delivered', createdAt: { $gte: startOfLastMonth, $lte: endOfLastMonth } } },
-    { $group: { _id: null, total: { $sum: '$totalPrice' } } }
+    {
+      $match: {
+        status: 'delivered',
+        createdAt: { $gte: startOfLastMonth, $lte: endOfLastMonth },
+      },
+    },
+    { $group: { _id: null, total: { $sum: '$totalPrice' } } },
   ]);
   const lastMonthRevenue = lastMonthRevenueResult[0]?.total || 0;
 
@@ -60,11 +74,11 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
   const totalOrders = await Order.countDocuments();
 
   const orderCountsResult = await Order.aggregate([
-    { $group: { _id: '$status', count: { $sum: 1 } } }
+    { $group: { _id: '$status', count: { $sum: 1 } } },
   ]);
 
   const orderStatusCounts = {};
-  orderCountsResult.forEach(item => {
+  orderCountsResult.forEach((item) => {
     orderStatusCounts[item._id] = item.count;
   });
 
@@ -77,12 +91,12 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
         _id: '$items.product',
         name: { $first: '$items.name' },
         sold: { $sum: '$items.quantity' },
-        revenue: { $sum: { $multiply: ['$items.price', '$items.quantity'] } }
-      }
+        revenue: { $sum: { $multiply: ['$items.price', '$items.quantity'] } },
+      },
     },
     { $sort: { sold: -1 } },
     { $limit: 5 },
-    { $project: { _id: 1, name: 1, sold: 1, revenue: 1 } }
+    { $project: { _id: 1, name: 1, sold: 1, revenue: 1 } },
   ]);
 
   // 5. إيرادات آخر 7 أيام
@@ -94,11 +108,11 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
     {
       $group: {
         _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
-        revenue: { $sum: '$totalPrice' }
-      }
+        revenue: { $sum: '$totalPrice' },
+      },
     },
     { $sort: { _id: 1 } },
-    { $project: { _id: 0, date: '$_id', revenue: 1 } }
+    { $project: { _id: 0, date: '$_id', revenue: 1 } },
   ]);
 
   // 6. آخر 5 طلبات
@@ -120,8 +134,8 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
       topProducts,
       dailyRevenue,
       recentOrders,
-      totalCustomers
-    }
+      totalCustomers,
+    },
   });
 });
 
@@ -131,18 +145,18 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
 // @route   GET /admin/users
 // @access  Admin
 export const getAllUsers = asyncHandler(async (req, res, next) => {
-  const query = req.validatedQuery || req.query;
-  const page = Math.max(parseInt(query.page) || 1, 1);
-  const limit = Math.min(parseInt(query.limit) || 10, 100);
-  const skip = (page - 1) * limit;
+  const query = getQueryInput(req);
+  const { page, limit, skip } = getPagination(query);
+  const filter = query.role ? { role: query.role } : {};
 
-  const users = await User.find()
-    .select('-password')
-    .sort({ createdAt: -1 })
-    .skip(skip)
-    .limit(limit);
-
-  const totalUsers = await User.countDocuments();
+  const [users, totalUsers] = await Promise.all([
+    User.find(filter)
+      .select('-password')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+    User.countDocuments(filter),
+  ]);
 
   res.status(200).json({
     success: true,
@@ -150,7 +164,7 @@ export const getAllUsers = asyncHandler(async (req, res, next) => {
     total: totalUsers,
     page,
     pages: Math.ceil(totalUsers / limit),
-    data: users
+    data: users,
   });
 });
 
@@ -169,7 +183,7 @@ export const getUserById = asyncHandler(async (req, res, next) => {
 // @route   PATCH /admin/users/:id
 // @access  Admin
 export const updateUser = asyncHandler(async (req, res, next) => {
-  const { role } = req.body;
+  const { role } = req.validatedData || req.body;
   if (req.params.id === req.user._id.toString()) {
     throw new ApiError('You cannot change your own role', 400);
   }
@@ -207,19 +221,32 @@ export const deleteUser = asyncHandler(async (req, res, next) => {
 // @route   GET /admin/orders
 // @access  Admin
 export const getAllOrders = asyncHandler(async (req, res, next) => {
-  const query = req.validatedQuery || req.query;
-  const page = Math.max(parseInt(query.page) || 1, 1);
-  const limit = Math.min(parseInt(query.limit) || 10, 100);
-  const skip = (page - 1) * limit;
-  const statusFilter = query.status ? { status: query.status } : {};
+  const query = getQueryInput(req);
+  const { page, limit, skip } = getPagination(query);
+  const filter = {};
 
-  const orders = await Order.find(statusFilter)
-    .populate({ path: 'user', select: 'username email', strictPopulate: false })
-    .sort({ createdAt: -1 })
-    .skip(skip)
-    .limit(limit);
+  if (query.status) {
+    filter.status = query.status;
+  }
 
-  const totalOrders = await Order.countDocuments(statusFilter);
+  if (query.from || query.to) {
+    filter.createdAt = {};
+    if (query.from) {
+      filter.createdAt.$gte = new Date(query.from);
+    }
+    if (query.to) {
+      filter.createdAt.$lte = new Date(query.to);
+    }
+  }
+
+  const [orders, totalOrders] = await Promise.all([
+    Order.find(filter)
+      .populate({ path: 'user', select: 'username email', strictPopulate: false })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+    Order.countDocuments(filter),
+  ]);
 
   res.status(200).json({
     success: true,
@@ -227,7 +254,7 @@ export const getAllOrders = asyncHandler(async (req, res, next) => {
     total: totalOrders,
     page,
     pages: Math.ceil(totalOrders / limit),
-    data: orders
+    data: orders,
   });
 });
 
@@ -248,7 +275,7 @@ export const getOrderById = asyncHandler(async (req, res, next) => {
 // @route   PATCH /admin/orders/:id/status
 // @access  Admin
 export const updateOrderStatus = asyncHandler(async (req, res, next) => {
-  const { status, adminNote } = req.body;
+  const { status, adminNote } = req.validatedData || req.body;
 
   const order = await Order.findById(req.params.id);
   if (!order) {
@@ -304,7 +331,7 @@ export const updateOrderStatus = asyncHandler(async (req, res, next) => {
   res.status(200).json({
     success: true,
     message: `Status updated to ${order.status}`,
-    data: order
+    data: order,
   });
 });
 
@@ -325,15 +352,26 @@ export const deleteOrder = asyncHandler(async (req, res, next) => {
 // @route   GET /admin/carts
 // @access  Admin
 export const getAllCarts = asyncHandler(async (req, res, next) => {
-  const carts = await Cart.find()
-    .populate({ path: 'user', select: 'username email', strictPopulate: false })
-    .populate({ path: 'items.product', select: 'name price images', strictPopulate: false })
-    .sort({ createdAt: -1 });
+  const query = getQueryInput(req);
+  const { page, limit, skip } = getPagination(query);
+
+  const [carts, totalCarts] = await Promise.all([
+    Cart.find()
+      .populate({ path: 'user', select: 'username email', strictPopulate: false })
+      .populate({ path: 'items.product', select: 'name price images', strictPopulate: false })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+    Cart.countDocuments(),
+  ]);
 
   res.status(200).json({
     success: true,
     count: carts.length,
-    data: carts
+    total: totalCarts,
+    page,
+    pages: Math.ceil(totalCarts / limit),
+    data: carts,
   });
 });
 
@@ -343,14 +381,25 @@ export const getAllCarts = asyncHandler(async (req, res, next) => {
 // @route   GET /admin/wishlists
 // @access  Admin
 export const getAllWishlists = asyncHandler(async (req, res, next) => {
-  const wishlists = await Wishlist.find()
-    .populate({ path: 'user', select: 'username email', strictPopulate: false })
-    .populate({ path: 'products', select: 'name price images', strictPopulate: false })
-    .sort({ createdAt: -1 });
+  const query = getQueryInput(req);
+  const { page, limit, skip } = getPagination(query);
+
+  const [wishlists, totalWishlists] = await Promise.all([
+    Wishlist.find()
+      .populate({ path: 'user', select: 'username email', strictPopulate: false })
+      .populate({ path: 'products', select: 'name price images', strictPopulate: false })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+    Wishlist.countDocuments(),
+  ]);
 
   res.status(200).json({
     success: true,
     count: wishlists.length,
-    data: wishlists
+    total: totalWishlists,
+    page,
+    pages: Math.ceil(totalWishlists / limit),
+    data: wishlists,
   });
 });
