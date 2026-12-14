@@ -44,7 +44,7 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
   const now = new Date();
   const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
+  const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
 
   const thisMonthRevenueResult = await Order.aggregate([
     { $match: { status: 'delivered', createdAt: { $gte: startOfThisMonth } } },
@@ -77,10 +77,25 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
     { $group: { _id: '$status', count: { $sum: 1 } } },
   ]);
 
-  const orderStatusCounts = {};
+  const statusMap = {};
   orderCountsResult.forEach((item) => {
-    orderStatusCounts[item._id] = item.count;
+    statusMap[item._id] = item.count;
   });
+
+  const ordersSummary = {
+    total: totalOrders,
+    pending: statusMap.pending || 0,
+    processing: statusMap.processing || 0,
+    confirmed: statusMap.confirmed || 0,
+    shipped: statusMap.shipped || 0,
+    delivered: statusMap.delivered || 0,
+    cancelled: statusMap.cancelled || 0,
+  };
+
+  const ordersByStatus = orderCountsResult.map((item) => ({
+    _id: item._id,
+    count: item.count,
+  }));
 
   // 4. أفضل 5 منتجات مبيعاً
   const topProducts = await Order.aggregate([
@@ -90,13 +105,14 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
       $group: {
         _id: '$items.product',
         name: { $first: '$items.name' },
-        sold: { $sum: '$items.quantity' },
+        image: { $first: '$items.image' },
+        totalSold: { $sum: '$items.quantity' },
         revenue: { $sum: { $multiply: ['$items.price', '$items.quantity'] } },
       },
     },
-    { $sort: { sold: -1 } },
+    { $sort: { totalSold: -1 } },
     { $limit: 5 },
-    { $project: { _id: 1, name: 1, sold: 1, revenue: 1 } },
+    { $project: { _id: 1, name: 1, image: 1, totalSold: 1, revenue: 1 } },
   ]);
 
   // 5. إيرادات آخر 7 أيام
@@ -109,10 +125,11 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
       $group: {
         _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
         revenue: { $sum: '$totalPrice' },
+        orders: { $sum: 1 },
       },
     },
     { $sort: { _id: 1 } },
-    { $project: { _id: 0, date: '$_id', revenue: 1 } },
+    { $project: { _id: 1, revenue: 1, orders: 1 } },
   ]);
 
   // 6. آخر 5 طلبات
@@ -126,14 +143,18 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
 
   res.status(200).json({
     success: true,
-    data: {
-      totalRevenue,
-      growthRate,
-      totalOrders,
-      orderStatusCounts,
-      topProducts,
-      dailyRevenue,
+    dashboard: {
+      orders: ordersSummary,
+      revenue: {
+        total: totalRevenue,
+        thisMonth: thisMonthRevenue,
+        lastMonth: lastMonthRevenue,
+        growthPercent: lastMonthRevenue > 0 || thisMonthRevenue > 0 ? growthRate : null,
+      },
       recentOrders,
+      topProducts,
+      ordersByStatus,
+      dailyRevenue,
       totalCustomers,
     },
   });

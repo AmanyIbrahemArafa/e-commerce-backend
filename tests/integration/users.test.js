@@ -231,7 +231,7 @@ describe('Infra & Users Integration Endpoints (/, /health, /api-docs & /users)',
       });
 
     expect(addRes.status).toBe(201);
-    const createdId = addRes.body.data.id;
+    const createdId = addRes.body.data._id;
 
     // Duplicate email on POST /users/add returns 409 Conflict
     const duplicateAddRes = await request(app)

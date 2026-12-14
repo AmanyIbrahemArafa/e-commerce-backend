@@ -89,7 +89,7 @@ const pickAllowedFields = (source = {}, allowedKeys = []) => {
  * @returns {Record<string, unknown>} Safe user representation.
  */
 const sanitizeUser = (user) => ({
-  id: user._id,
+  _id: user._id,
   username: user.username,
   email: user.email,
   phone: user.phone ?? null,

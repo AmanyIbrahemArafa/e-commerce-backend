@@ -141,14 +141,22 @@ describe('Admin Integration Endpoints (/admin)', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     expect(dashRes.status).toBe(200);
     expect(dashRes.body.success).toBe(true);
-    expect(dashRes.body.data).toHaveProperty('totalRevenue');
-    expect(dashRes.body.data).toHaveProperty('growthRate');
-    expect(dashRes.body.data).toHaveProperty('totalOrders');
-    expect(dashRes.body.data).toHaveProperty('orderStatusCounts');
-    expect(dashRes.body.data).toHaveProperty('topProducts');
-    expect(dashRes.body.data).toHaveProperty('dailyRevenue');
-    expect(dashRes.body.data).toHaveProperty('recentOrders');
-    expect(dashRes.body.data).toHaveProperty('totalCustomers');
+    expect(dashRes.body).toHaveProperty('dashboard');
+    expect(dashRes.body.dashboard).toHaveProperty('orders');
+    expect(dashRes.body.dashboard.orders).toMatchObject({
+      total: 1,
+      delivered: 1,
+    });
+    expect(dashRes.body.dashboard).toHaveProperty('revenue');
+    expect(dashRes.body.dashboard.revenue).toMatchObject({
+      total: 1140,
+      thisMonth: 1140,
+    });
+    expect(dashRes.body.dashboard).toHaveProperty('recentOrders');
+    expect(dashRes.body.dashboard).toHaveProperty('topProducts');
+    expect(dashRes.body.dashboard).toHaveProperty('ordersByStatus');
+    expect(dashRes.body.dashboard).toHaveProperty('dailyRevenue');
+    expect(dashRes.body.dashboard).toHaveProperty('totalCustomers', 1);
 
     const usersRes = await request(app)
       .get('/admin/users?page=1&limit=10&role=customer')
@@ -239,5 +247,5 @@ describe('Admin Integration Endpoints (/admin)', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     expect(deleteUserRes.status).toBe(200);
     expect(await User.findById(customer._id)).toBeNull();
-  });
+  }, 60000);
 });

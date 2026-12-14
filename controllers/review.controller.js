@@ -25,7 +25,8 @@ const ensureProductMatch = (req, review, next) => {
     return false;
   }
 
-  if (review.product.toString() !== productId.toString()) {
+  const reviewProductId = review.product?._id || review.product;
+  if (reviewProductId.toString() !== productId.toString()) {
     next(new ApiError('Review does not belong to the specified product', 404));
     return false;
   }

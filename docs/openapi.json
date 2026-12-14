@@ -176,25 +176,31 @@
       },
       "User": {
         "type": "object",
-        "description": "User representation. Password is select: false and omitted; sensitive auth/reset fields and tokens are stripped by toJSON/sanitizeUser; /users endpoints return id while /auth/me returns _id.",
+        "description": "User account representation. Password, reset tokens, and active session tokens are always omitted by toJSON/sanitizeUser.",
+        "required": ["_id", "username", "email", "role"],
         "properties": {
-          "id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
-          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
+          "_id": { "type": "string", "example": "customer_ahmed_mossa" },
           "username": { "type": "string", "example": "ahmed_mossa" },
           "email": { "type": "string", "format": "email", "example": "ahmed@example.com" },
           "phone": { "type": "string", "nullable": true, "example": "+201012345678" },
-          "avatar": { "type": "string", "format": "uri", "nullable": true },
-          "role": { "type": "string", "enum": ["customer", "admin"], "default": "customer" },
-          "isVerified": { "type": "boolean", "default": false },
+          "avatar": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "example": "https://res.cloudinary.com/core-team-6/image/upload/v1/avatars/ahmed_mossa.jpg"
+          },
+          "role": { "type": "string", "enum": ["customer", "admin"], "default": "customer", "example": "customer" },
+          "isVerified": { "type": "boolean", "default": false, "example": true },
           "addresses": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/ShippingAddress" }
           },
           "wishlist": {
             "type": "array",
-            "items": { "type": "string" }
+            "items": { "type": "string", "example": "prod_headphones_anc_01" }
           },
-          "createdAt": { "type": "string", "format": "date-time" }
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "OTP": {
@@ -202,9 +208,13 @@
         "description": "Temporary OTP verification record (Track 02 - Authentication) with compound unique index on (email, purpose) and MongoDB TTL auto-expiry on expiresAt (expires: 0).",
         "required": ["email", "otp", "expiresAt", "purpose", "userData"],
         "properties": {
-          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d9" },
+          "_id": { "type": "string", "example": "otp_register_ahmed_01" },
           "email": { "type": "string", "format": "email", "example": "ahmed@example.com" },
-          "otp": { "type": "string", "description": "HMAC-SHA256 hashed 6-digit OTP code" },
+          "otp": {
+            "type": "string",
+            "description": "HMAC-SHA256 hashed 6-digit OTP code",
+            "example": "8f4e2b9c1a7d3e5f6091a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3"
+          },
           "expiresAt": { "type": "string", "format": "date-time" },
           "purpose": {
             "type": "string",
@@ -213,32 +223,61 @@
           },
           "userData": {
             "type": "object",
-            "description": "Staged registration payload or target email metadata"
+            "description": "Staged registration payload or target email metadata",
+            "example": {
+              "username": "ahmed_mossa",
+              "email": "ahmed@example.com"
+            }
           },
           "attempts": {
             "type": "integer",
             "minimum": 0,
             "maximum": 3,
-            "default": 0
+            "default": 0,
+            "example": 0
           }
         }
       },
       "ShippingAddress": {
-        "allOf": [
-          { "$ref": "#/components/schemas/ShippingAddressInput" },
-          {
-            "type": "object",
-            "properties": {
-              "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d2" },
-              "building": {
-                "type": "string",
-                "nullable": true,
-                "example": "Building 12",
-                "description": "Present in User.addresses schema, not updated via POST or PATCH /users/addresses/:addressId."
-              }
-            }
-          }
-        ]
+        "type": "object",
+        "description": "Stored shipping address sub-document inside User.addresses (Track 03).",
+        "required": ["_id", "fullName", "phone", "country", "city", "address"],
+        "properties": {
+          "_id": { "type": "string", "example": "addr_home_cairo_01" },
+          "label": { "type": "string", "minLength": 2, "maxLength": 40, "example": "Home" },
+          "fullName": { "type": "string", "minLength": 2, "maxLength": 100, "example": "Ahmed Mossa" },
+          "phone": { "type": "string", "pattern": "^[+]?[0-9\\s()-]{7,20}$", "example": "+201012345678" },
+          "country": { "type": "string", "minLength": 2, "maxLength": 80, "example": "Egypt" },
+          "city": { "type": "string", "minLength": 2, "maxLength": 80, "example": "Cairo" },
+          "street": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 200,
+            "example": "El-Tahrir St",
+            "description": "Optional street name alongside detailed address."
+          },
+          "building": {
+            "type": "string",
+            "nullable": true,
+            "example": "Building 12",
+            "description": "Present in User.addresses schema, not updated via POST or PATCH /users/addresses/:addressId."
+          },
+          "address": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 250,
+            "example": "12 Tahrir St, Apt 4",
+            "description": "Detailed shipping address."
+          },
+          "postalCode": {
+            "type": "string",
+            "pattern": "^([a-zA-Z0-9\\s-]{3,15}|)$",
+            "nullable": true,
+            "example": "11511",
+            "description": "Matches POSTAL_CODE pattern or empty string (\"\") or null."
+          },
+          "isDefault": { "type": "boolean", "default": false, "example": true }
+        }
       },
       "ShippingAddressInput": {
         "type": "object",
@@ -271,7 +310,7 @@
             "example": "11511",
             "description": "Matches POSTAL_CODE pattern or empty string (\"\") or null per addAddressSchema."
           },
-          "isDefault": { "type": "boolean", "default": false }
+          "isDefault": { "type": "boolean", "default": false, "example": true }
         }
       },
       "ShippingAddressUpdateInput": {
@@ -294,7 +333,7 @@
             "example": "11511",
             "description": "Matches POSTAL_CODE pattern or empty string (\"\") or null per updateAddressSchema."
           },
-          "isDefault": { "type": "boolean", "default": false }
+          "isDefault": { "type": "boolean", "default": false, "example": false }
         }
       },
       "Category": {
@@ -302,10 +341,10 @@
         "description": "Category schema (Track 04 - Media & Categories, Brands) with unique name and Cloudinary image metadata.",
         "required": ["name", "image"],
         "properties": {
-          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0e1" },
+          "_id": { "type": "string", "example": "cat_electronics_01" },
           "name": { "type": "string", "example": "Electronics" },
-          "description": { "type": "string", "nullable": true, "example": "Devices and accessories" },
-          "image": { "$ref": "#/components/schemas/ProductImage"},
+          "description": { "type": "string", "nullable": true, "example": "Devices and audio accessories" },
+          "image": { "$ref": "#/components/schemas/ProductImage" },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" }
         }
@@ -315,9 +354,9 @@
         "description": "Brand schema (Track 04 - Media & Categories, Brands) with unique name and Cloudinary image metadata.",
         "required": ["name", "image"],
         "properties": {
-          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0e2" },
+          "_id": { "type": "string", "example": "brand_sony_01" },
           "name": { "type": "string", "example": "Sony" },
-          "description": { "type": "string", "nullable": true, "example": "Consumer electronics brand" },
+          "description": { "type": "string", "nullable": true, "example": "Consumer electronics and audio brand" },
           "image": { "$ref": "#/components/schemas/ProductImage" },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" }
@@ -328,54 +367,88 @@
         "description": "Product model schema (x-origin: baseline+enhanced; includes slug sync on save and findOneAndUpdate, discountPrice <= price check, and rating fields updated by Review operations).",
         "required": ["name", "description", "price", "stock", "imageCover", "category"],
         "properties": {
-          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f1" },
-          "name": { "type": "string", "minLength": 3, "maxLength": 200, "example": "Wireless Noise-Cancelling Headphones" },
-          "slug": { "type": "string", "example": "wireless-noise-cancelling-headphones" },
-          "sku": { "type": "string", "nullable": true, "example": "PROD-NC-001" },
-          "description": { "type": "string", "minLength": 10, "example": "Over-ear wireless headphones with active noise cancellation." },
+          "_id": { "type": "string", "example": "prod_headphones_anc_01" },
+          "name": { "type": "string", "minLength": 3, "maxLength": 200, "example": "Sony WH-1000XM5 Wireless Headphones" },
+          "slug": { "type": "string", "example": "sony-wh-1000xm5-wireless-headphones" },
+          "sku": { "type": "string", "nullable": true, "example": "AUDIO-SONY-XM5" },
+          "description": { "type": "string", "minLength": 10, "example": "Over-ear wireless headphones with active noise cancellation and 30-hour battery life." },
           "shortDescription": { "type": "string", "maxLength": 500, "example": "ANC wireless over-ear headphones" },
-          "price": { "type": "number", "minimum": 0, "example": 1500 },
-          "discountPrice": { "type": "number", "minimum": 0, "example": 1200 },
+          "price": { "type": "number", "minimum": 0, "example": 1299 },
+          "discountPrice": { "type": "number", "minimum": 0, "example": 1099 },
           "stock": { "type": "integer", "minimum": 0, "default": 0, "example": 25 },
-          "sold": { "type": "integer", "minimum": 0, "default": 0, "example": 0 },
-          "imageCover": { "type": "string", "example": "https://res.cloudinary.com/demo/image/upload/v1/cover.jpg" },
+          "sold": { "type": "integer", "minimum": 0, "default": 0, "example": 12 },
+          "imageCover": { "type": "string", "example": "https://res.cloudinary.com/core-team-6/image/upload/v1/products/covers/sony-xm5-cover.jpg" },
           "images": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/ProductImage" }
           },
-          "category": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0e1" },
-          "subcategory": { "type": "string", "nullable": true, "example": "65f1a2b3c4d5e6f7a8b9c0e3" },
-          "brand": { "type": "string", "nullable": true, "example": "65f1a2b3c4d5e6f7a8b9c0e2" },
-          "averageRating": { "type": "number", "minimum": 0, "maximum": 5, "default": 0, "example": 4.5 },
-          "numReviews": { "type": "integer", "minimum": 0, "default": 0, "example": 2 },
+          "category": { "type": "string", "example": "Electronics & Audio" },
+          "brand": { "type": "string", "nullable": true, "example": "Sony" },
           "tags": { "type": "array", "items": { "type": "string" }, "example": ["audio", "wireless"] },
-          "featured": { "type": "boolean", "default": false },
+          "averageRating": { "type": "number", "minimum": 0, "maximum": 5, "default": 0, "example": 4.5 },
+          "numReviews": { "type": "integer", "minimum": 0, "default": 0, "example": 18 },
+          "featured": { "type": "boolean", "default": true },
           "isActive": { "type": "boolean", "default": true },
-          "createdBy": { "type": "string", "nullable": true, "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
+          "createdBy": { "type": "string", "nullable": true, "example": "admin_store_manager" },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "Review": {
         "type": "object",
-        "description": "Product review schema (Track 05 - Products & Reviews) with unique compound index on (product, user) and automatic product rating recalculation. Populated with user (username, avatar) and product (name, slug) in GET responses.",
-        "required": ["rating", "user", "product"],
+        "description": "Product review schema (Track 05 - Products & Reviews) with unique compound index on (product, user) and automatic product rating recalculation. Returns ObjectId strings on write responses and populated user (username, avatar) and product (name, slug) on GET responses.",
+        "required": ["user", "product", "rating"],
         "properties": {
-          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f9" },
+          "_id": { "type": "string", "example": "review_sony_xm5_01" },
+          "user": {
+            "oneOf": [
+              { "type": "string", "example": "customer_ahmed_mossa" },
+              {
+                "type": "object",
+                "properties": {
+                  "_id": { "type": "string", "example": "customer_ahmed_mossa" },
+                  "username": { "type": "string", "example": "ahmed_mossa" },
+                  "avatar": {
+                    "type": "string",
+                    "nullable": true,
+                    "example": "https://res.cloudinary.com/core-team-6/image/upload/v1/avatars/ahmed_mossa.jpg"
+                  }
+                }
+              }
+            ]
+          },
+          "product": {
+            "oneOf": [
+              { "type": "string", "example": "prod_headphones_anc_01" },
+              {
+                "type": "object",
+                "properties": {
+                  "_id": { "type": "string", "example": "prod_headphones_anc_01" },
+                  "name": { "type": "string", "example": "Sony WH-1000XM5 Wireless Headphones" },
+                  "slug": { "type": "string", "example": "sony-wh-1000xm5-wireless-headphones" }
+                }
+              }
+            ]
+          },
           "rating": { "type": "integer", "minimum": 1, "maximum": 5, "example": 5 },
           "comment": { "type": "string", "maxLength": 1000, "example": "Great battery life and sound clarity." },
-          "user": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
-          "product": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f1" },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "ProductImage": {
         "type": "object",
-        "required": ["url", "public_id"],
+        "required": ["public_id", "url"],
         "properties": {
-          "url": { "type": "string", "format": "uri" },
-          "public_id": { "type": "string" }
+          "public_id": {
+            "type": "string",
+            "example": "products/gallery/img-01"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://res.cloudinary.com/your-cloud-name/image/upload/v1/products/gallery/img-01.jpg"
+          }
         }
       },
       "Cart": {
@@ -383,8 +456,8 @@
         "description": "Cart schema (Track 06 - Cart & Coupons) with unique user reference, items snapshot, optional coupon sub-document, timestamps, and dynamic virtuals rounded to 2 decimal places (subtotal, discountAmount, total, itemCount).",
         "required": ["user"],
         "properties": {
-          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0a1" },
-          "user": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
+          "_id": { "type": "string", "example": "cart_customer_01" },
+          "user": { "type": "string", "example": "customer_ahmed_mossa" },
           "items": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/CartItem" }
@@ -398,9 +471,9 @@
               "discountValue": { "type": "number", "minimum": 0, "example": 10 }
             }
           },
-          "subtotal": { "type": "number", "example": 2400 },
-          "discountAmount": { "type": "number", "example": 240 },
-          "total": { "type": "number", "example": 2160 },
+          "subtotal": { "type": "number", "example": 2198 },
+          "discountAmount": { "type": "number", "example": 219.8 },
+          "total": { "type": "number", "example": 1978.2 },
           "itemCount": { "type": "integer", "example": 2 },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" }
@@ -411,11 +484,11 @@
         "description": "Line item inside a shopping cart snapshot.",
         "required": ["product", "name", "price", "quantity"],
         "properties": {
-          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f5" },
-          "product": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f1" },
-          "name": { "type": "string", "example": "Wireless Noise-Cancelling Headphones" },
-          "image": { "type": "string", "example": "https://res.cloudinary.com/your-cloud-name/image/upload/v1/products/cover.jpg" },
-          "price": { "type": "number", "minimum": 0, "example": 1200 },
+          "_id": { "type": "string", "example": "item_headphones_01" },
+          "product": { "type": "string", "example": "prod_headphones_anc_01" },
+          "name": { "type": "string", "example": "Sony WH-1000XM5 Wireless Headphones" },
+          "image": { "type": "string", "example": "https://res.cloudinary.com/core-team-6/image/upload/v1/products/covers/sony-xm5-cover.jpg" },
+          "price": { "type": "number", "minimum": 0, "example": 1099 },
           "quantity": { "type": "integer", "minimum": 1, "example": 2 }
         }
       },
@@ -424,13 +497,13 @@
         "description": "User wishlist schema (Track 07 - Wishlist) with unique user reference and product references auto-populated on find queries.",
         "required": ["user"],
         "properties": {
-          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0b1" },
-          "user": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
+          "_id": { "type": "string", "example": "wishlist_customer_01" },
+          "user": { "type": "string", "example": "customer_ahmed_mossa" },
           "products": {
             "type": "array",
             "items": {
               "oneOf": [
-                { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f1" },
+                { "type": "string", "example": "prod_headphones_anc_01" },
                 { "$ref": "#/components/schemas/Product" }
               ]
             }
@@ -441,33 +514,46 @@
         "type": "object",
         "description": "Order schema with separate OrderStatuses and PaymentStatuses, AllowedStatusTransitions, and lifecycle timestamps.",
         "properties": {
-          "_id": { "type": "string" },
-          "user": { "type": "string" },
+          "_id": { "type": "string", "example": "order_ord_1042" },
+          "user": { "type": "string", "example": "customer_ahmed_mossa" },
           "items": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/OrderItem" }
           },
+          "shippingAddress": {
+            "$ref": "#/components/schemas/ShippingAddress"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": ["cash", "stripe", "paypal", "paymob"],
+            "default": "cash",
+            "example": "stripe"
+          },
           "paymentStatus": {
             "type": "string",
             "enum": ["pending", "paid", "failed", "refunded"],
-            "default": "pending"
+            "default": "pending",
+            "example": "paid"
           },
-          "transactionId": { "type": "string", "nullable": true },
-          "subtotal": { "type": "number" },
-          "shippingFee": { "type": "number" },
-          "tax": { "type": "number" },
-          "discount": { "type": "number" },
-          "totalPrice": { "type": "number" },
+          "transactionId": { "type": "string", "nullable": true, "example": "pi_3Q9xK2L8mN4pR1sT" },
+          "subtotal": { "type": "number", "example": 1099 },
+          "shippingFee": { "type": "number", "example": 0 },
+          "tax": { "type": "number", "example": 153.86 },
+          "discount": { "type": "number", "example": 0 },
+          "totalPrice": { "type": "number", "example": 1252.86 },
           "status": {
             "type": "string",
             "enum": ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "returned"],
-            "default": "pending"
+            "default": "pending",
+            "example": "confirmed"
           },
           "paidAt": { "type": "string", "format": "date-time", "nullable": true },
           "deliveredAt": { "type": "string", "format": "date-time", "nullable": true },
           "cancelledAt": { "type": "string", "format": "date-time", "nullable": true },
-          "customerNote": { "type": "string" },
-          "adminNote": { "type": "string" }
+          "customerNote": { "type": "string", "example": "Call upon arrival at the main gate" },
+          "adminNote": { "type": "string", "example": "Verified order and dispatched to courier" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "OrderItem": {
@@ -475,12 +561,12 @@
         "description": "Line item snapshot persisted within an order.",
         "required": ["product", "name", "price", "quantity"],
         "properties": {
-          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f7" },
-          "product": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0f1" },
-          "name": { "type": "string", "example": "Wireless Noise-Cancelling Headphones" },
-          "image": { "type": "string", "example": "https://res.cloudinary.com/your-cloud-name/image/upload/v1/products/cover.jpg" },
-          "price": { "type": "number", "minimum": 0, "example": 1200 },
-          "quantity": { "type": "integer", "minimum": 1, "example": 1 }
+          "_id": { "type": "string", "example": "item_headphones_01" },
+          "product": { "type": "string", "example": "prod_headphones_anc_01" },
+          "name": { "type": "string", "example": "Sony WH-1000XM5 Wireless Headphones" },
+          "image": { "type": "string", "example": "https://res.cloudinary.com/core-team-6/image/upload/v1/products/covers/sony-xm5-cover.jpg" },
+          "price": { "type": "number", "minimum": 0, "example": 1099 },
+          "quantity": { "type": "integer", "minimum": 1, "example": 2 }
         }
       },
       "PaymentLog": {
@@ -507,15 +593,67 @@
       },
       "AdminDashboard": {
         "type": "object",
-        "description": "Aggregated admin dashboard analytics payload returned by GET /admin/dashboard.",
+        "description": "Aggregated admin dashboard payload returned inside the dashboard object by GET /admin/dashboard.",
         "properties": {
-          "totalRevenue": { "type": "number", "example": 15400 },
-          "growthRate": { "type": "number", "example": 12.5 },
-          "totalOrders": { "type": "integer", "example": 48 },
-          "orderStatusCounts": { "type": "object" },
-          "topProducts": { "type": "array", "items": { "type": "object" } },
-          "dailyRevenue": { "type": "array", "items": { "type": "object" } },
-          "recentOrders": { "type": "array", "items": { "$ref": "#/components/schemas/Order" } },
+          "orders": {
+            "type": "object",
+            "properties": {
+              "total": { "type": "integer", "example": 48 },
+              "pending": { "type": "integer", "example": 2 },
+              "processing": { "type": "integer", "example": 3 },
+              "confirmed": { "type": "integer", "example": 4 },
+              "shipped": { "type": "integer", "example": 5 },
+              "delivered": { "type": "integer", "example": 30 },
+              "cancelled": { "type": "integer", "example": 4 }
+            }
+          },
+          "revenue": {
+            "type": "object",
+            "properties": {
+              "total": { "type": "number", "example": 15400 },
+              "thisMonth": { "type": "number", "example": 8200 },
+              "lastMonth": { "type": "number", "example": 7200 },
+              "growthPercent": { "type": "number", "nullable": true, "example": 13.89 }
+            }
+          },
+          "recentOrders": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Order" }
+          },
+          "topProducts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "_id": { "type": "string", "example": "prod_headphones_anc_01" },
+                "name": { "type": "string", "example": "Sony WH-1000XM5 Wireless Headphones" },
+                "image": { "type": "string", "example": "https://res.cloudinary.com/core-team-6/image/upload/v1/products/covers/sony-xm5-cover.jpg" },
+                "totalSold": { "type": "integer", "example": 15 },
+                "revenue": { "type": "number", "example": 16485 }
+              }
+            }
+          },
+          "ordersByStatus": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "_id": { "type": "string", "example": "delivered" },
+                "count": { "type": "integer", "example": 30 }
+              }
+            }
+          },
+          "dailyRevenue": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "_id": { "type": "string", "example": "2026-12-13" },
+                "revenue": { "type": "number", "example": 3200 },
+                "orders": { "type": "integer", "example": 3 }
+              }
+            }
+          },
           "totalCustomers": { "type": "integer", "example": 30 }
         }
       }
@@ -2132,14 +2270,16 @@
         },
         "responses": {
           "200": { "description": "Webhook received/processed" },
-          "400": { "$ref": "#/components/responses/BadRequest" }        }
+          "400": { "$ref": "#/components/responses/BadRequest" }
+          
+        }
       }
     },
     "/admin/dashboard": {
       "get": {
         "tags": ["Admin Dashboard & Oversight"],
         "summary": "Get aggregated admin dashboard metrics",
-        "description": "Returns totalRevenue, growthRate, totalOrders, orderStatusCounts, topProducts, dailyRevenue, recentOrders, and totalCustomers.",
+        "description": "Returns aggregated dashboard analytics inside dashboard: orders summary, revenue breakdown (total, thisMonth, lastMonth, growthPercent), recentOrders, topProducts, ordersByStatus, dailyRevenue, and totalCustomers.",
         "security": [{ "bearerAuth": [] }],
         "x-origin": "enhanced",
         "x-track": "Track 10 - Admin Dashboard",
@@ -2148,7 +2288,13 @@
             "description": "Dashboard analytics payload",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/AdminDashboard" }
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "dashboard": { "$ref": "#/components/schemas/AdminDashboard" }
+                  }
+                }
               }
             }
           },
