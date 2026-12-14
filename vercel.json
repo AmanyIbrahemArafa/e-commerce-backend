@@ -1,5 +1,4 @@
 {
-  "$comment": "Routes all incoming HTTP requests through Vercel's native api/index.js Serverless entry bridge to preserve original request paths (req.url) without legacy builds warnings.",
   "rewrites": [
     {
       "source": "/(.*)",
