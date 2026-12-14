@@ -85,9 +85,15 @@ app.use(
 // ============================================================================
 // 2. Global Middlewares
 // ============================================================================
+const allowedOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean)
+  : [];
+
 app.use(
   cors(
-    allowedOrigins?.length
+    allowedOrigins.length
       ? {
           origin(origin, callback) {
             if (!origin || allowedOrigins.includes(origin)) {
