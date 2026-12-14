@@ -42,7 +42,7 @@
 
 **Core Team 6 — E-Commerce Backend API** provides a modular, production-ready backend foundation for online storefront and administrative operations across **11 specialized tracks**:
 
-- **Track 01 — Core Infrastructure, Serverless Deployment & API Documentation:** Express middleware pipeline (`server.js`, `index.js`), MongoDB connection lifecycle & graceful shutdown (`config/db.js`), Vercel serverless configuration (`vercel.json`), centralized error handling (`ApiError`, `asyncHandler`, `errorMiddleware`), request validation middleware (`validator.middleware.js`), health endpoints (`/`, `/health`), and interactive OpenAPI 3.0 / Swagger documentation (`/api-docs`, `/openapi.json`).
+- **Track 01 — Core Infrastructure, Serverless Deployment & API Documentation:** Express middleware pipeline (`index.js`, `server.js`), MongoDB connection lifecycle, cached `ensureDatabaseConnected` guard & graceful shutdown (`config/db.js`, `index.js`, `server.js`), Vercel serverless rewrite configuration (`vercel.json`), centralized error handling (`ApiError`, `asyncHandler`, `errorMiddleware`), request validation middleware (`validator.middleware.js`), health endpoints (`/`, `/health`), and interactive OpenAPI 3.0 / Swagger documentation (`/api-docs`, `/openapi.json`).
 - **Track 02 — Authentication & Account Security:** User registration with email OTP staging (`POST /auth/register/send-otp`), OTP verification with HMAC-SHA256 hashing and 3-attempt brute-force lock (`POST /auth/verify-otp`), JWT authentication (`POST /auth/login`), token revocation on logout (`POST /auth/logout`), forgot/reset password via OTP (`POST /auth/forgot-password/send-otp`, `POST /auth/forgot-password/verify-otp`), authenticated change-password via OTP with full session invalidation (`POST /auth/change-password/send-otp`, `PATCH /auth/change-password/verify-otp`), and live user profile retrieval (`GET /auth/me`).
 - **Track 03 — Profiles, Shipping Address Book & User Management:** Self-service profile read/update (`GET /users/profile`, `PATCH /users/profile`), multi-address shipping book (`GET /users/addresses`, `POST /users/addresses`, `PATCH /users/addresses/:addressId`, `DELETE /users/addresses/:addressId`) with `isDefault` normalization and Joi `.unknown(false)` validation, plus administrative user management (`/users/add`, `/users/all`, `/users/:id`).
 - **Track 04 — Media Upload & Catalog Taxonomy:** Category and brand CRUD (`/categories`, `/brands`, plus `SubCategory` model/route architecture) with Multer memory uploads, MIME/magic-byte inspection (`file-type` & `sharp`), Cloudinary streaming, automatic orphan-asset cleanup on failure/replacement/deletion, duplicate name (`409 Conflict`) guards, and referential integrity checks.
@@ -61,7 +61,7 @@
 ### Architecture, Serverless Compatibility & Query Pipeline
 
 - **Layered Modularity:** Clean **Routes -> Validation/Auth Middlewares -> Controllers -> Mongoose Models** separation in ES Modules (`"type": "module"`), backed by centralized `ApiError`, `asyncHandler`, and normalized `errorMiddleware` responses.
-- **Dual Local & Vercel Serverless Readiness:** Configured via `vercel.json`, `server.js` (`ensureDatabaseConnected` and graceful shutdown handling), and `config/db.js` (`connectDB` and `disconnectDB` with connection lifecycle listeners).
+- **Dual Local & Vercel Serverless Readiness:** Configured via `vercel.json` (using `rewrites` to `server.js`), `config/db.js` (`connectDB`, `ensureDatabaseConnected`, and `disconnectDB` with connection lifecycle listeners), `index.js` (database readiness middleware before feature routes), and `server.js` (local startup, graceful shutdown, and Vercel serverless handling).
 - **Hardened Query Pipeline (`ApiFeatures`):** Enforces `ALLOWED_FILTER_FIELDS`, numeric comparison operators (`gte`, `gt`, `lte`, `lt`), escaped regex keyword search across `name`, `description`, and `tags`, field projection, sorting, and bounded pagination (`limit <= 100`).
 
 ### Authentication, Credential & Input Security
@@ -90,7 +90,7 @@
 ```mermaid
 flowchart LR
     Client["Client Apps<br/>(Storefront / Admin)"] --> Express["Express App (index.js / server.js)<br/>CORS · Morgan · Raw Webhook · errorMiddleware"]
-    Express --> Routes["Mounted Feature Routes<br/>(/auth, /users, /categories, /brands,<br/>/products + nested /reviews, /reviews,<br/>/carts, /wishlists, /orders, /payment, /admin)"]
+    Express --> Routes["Mounted Feature Routes<br/>(/auth, /users, /categories, /brands,<br/>/products + nested /reviews,<br/>/carts, /wishlists, /orders, /payment, /admin)"]
     Routes --> Guards["Middlewares<br/>(protect · allowedTo · upload · Joi/express-validator)"]
     Guards --> Controllers["Controllers & Utils<br/>(Business Logic · ApiFeatures · ApiError · asyncHandler)"]
     Controllers --> Models["Mongoose Models<br/>(User, Product, Order, Cart, Wishlist, OTP,<br/>Category, SubCategory*, Brand, Review, PaymentLog)"]
@@ -181,7 +181,7 @@ erDiagram
 | **Auth & Security** | `jsonwebtoken`, `bcryptjs`, `express-rate-limit`, `cors`, `morgan` |
 | **Validation & File Inspection** | `joi`, `express-validator`, `sharp`, `file-type` |
 | **Integrations** | `multer`, `nodemailer`, Stripe (`stripe`), Cloudinary (`cloudinary`), `slugify` |
-| **API Documentation** | OpenAPI 3.0.3 (`docs/openapi.json`), Swagger UI (`swagger-ui-express`) |
+| **API Documentation** | OpenAPI 3.0.3 (`docs/openapi.json` served via `/openapi.json`), Swagger UI (`swagger-ui-dist` via `/api-docs`) |
 | **Testing & QA** | Jest (`--experimental-vm-modules`), Supertest |
 
 ---
@@ -295,6 +295,7 @@ For local Stripe webhook testing, forward events using the Stripe CLI to `http:/
 | `EMAIL_PASS` | SMTP password or app password | When email delivery is enabled |
 | `STRIPE_SECRET_KEY` | Stripe secret API key | When Stripe payments are enabled |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret | When Stripe webhook is enabled |
+| `ALLOWED_ORIGINS` | Comma-separated list of allowed CORS origins | No |
 
 ---
 
@@ -359,7 +360,8 @@ npm test
 * **Modular Track Ownership:** Work is divided across 11 tracks so each module has clear domain responsibility.
 * **Feature Branches & PRs:** Changes are developed on `feature/track-*` branches and reviewed via Pull Requests.
 * **Centralized Integration (`develop`):** All 11 feature tracks were integrated into `develop`, hardened across modules, and verified with `npm test` (`49/49` passing).
-* **Completed Release Promotion (`develop` -> `staging` -> `main`):** Verified changes on develop are promoted through `staging` to `main` for release and deployment.
+* **Release Promotion (`develop` -> `staging` -> `main`):** Verified changes on `develop` are promoted sequentially through `staging` to `main` for production release and deployment.
+
 ---
 
 ## 11. Contributors & Track Ownership

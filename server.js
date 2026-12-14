@@ -1,16 +1,16 @@
 /**
- * ============================================================================
- * File: server.js
- * Track: Track 01 - Infrastructure & Core Setup
- * Owner: Ahmed Ibrahim Mossa (Team Leader)
- * Description: Application entry point supporting local/traditional Node.js
- *              server startup (with graceful shutdown) and Vercel Serverless
- *              execution with cached MongoDB connection initialization.
- * ============================================================================
+- ============================================================================
+- File: server.js
+- Track: Track 01 - Infrastructure & Core Setup
+- Owner: Ahmed Ibrahim Mossa (Team Leader)
+- Description: Application entry point supporting local/traditional Node.js
+-              server startup (with graceful shutdown) and Vercel Serverless
+-              execution with cached MongoDB connection initialization.
+- ============================================================================
  */
 
 import 'dotenv/config';
-import connectDB, { disconnectDB } from './config/db.js';
+import { ensureDatabaseConnected, disconnectDB } from './config/db.js';
 import app from './index.js';
 
 const parsedPort = Number(process.env.PORT);
@@ -22,25 +22,10 @@ const SHUTDOWN_TIMEOUT_MS = 10000;
 
 let httpServer = null;
 let isShuttingDown = false;
-let dbConnectionPromise = null;
 
 /**
- * Ensures MongoDB is connected once per process/warm container.
- * @returns {Promise<void>}
- */
-const ensureDatabaseConnected = async () => {
-  if (!dbConnectionPromise) {
-    dbConnectionPromise = connectDB().catch((err) => {
-      dbConnectionPromise = null;
-      throw err;
-    });
-  }
-  await dbConnectionPromise;
-};
-
-/**
- * Gracefully closes the HTTP server before terminating the Node.js process.
- * @param {number} exitCode
+- Gracefully closes the HTTP server before terminating the Node.js process.
+- @param {number} exitCode
  */
 const finalizeExit = async (exitCode) => {
   try {
@@ -108,8 +93,8 @@ if (!IS_VERCEL) {
 }
 
 /**
- * Connects to the database first, then binds the HTTP server to PORT.
- * @returns {Promise<import('http').Server | null>}
+- Connects to the database first, then binds the HTTP server to PORT.
+- @returns {Promise<import('http').Server | null>}
  */
 const startServer = async () => {
   await ensureDatabaseConnected();

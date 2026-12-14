@@ -1,22 +1,25 @@
 /**
- * ============================================================================
- * File: index.js
- * Track: Track 01 - Infrastructure & Core Setup
- * Owner: Ahmed Ibrahim Mossa (Team Leader)
- * Description: Express application configuration, global middlewares, Stripe
- *              webhook raw body handling, health endpoint, interactive
- *              OpenAPI/Swagger docs (/openapi.json & /api-docs), feature route
- *              mounting aligned with Academy docs & Swagger, 404 handler, and
- *              centralized error handler.
- * ============================================================================
+- ============================================================================
+- File: index.js
+- Track: Track 01 - Infrastructure & Core Setup
+- Owner: Ahmed Ibrahim Mossa (Team Leader)
+- Description: Express application configuration, global middlewares, Stripe
+-              webhook raw body handling, health endpoint, interactive
+-              OpenAPI/Swagger docs (/openapi.json & /api-docs), feature route
+-              mounting aligned with Academy docs & Swagger, 404 handler, and
+-              centralized error handler.
+- ============================================================================
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
+import mongoose from 'mongoose';
 import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
+import { ensureDatabaseConnected } from './config/db.js';
 import ApiError from './utils/apiError.js';
 import errorMiddleware from './middlewares/errorMiddleware.js';
 
@@ -41,15 +44,33 @@ const app = express();
 // Enable extended query parsing so bracket operators like price[gte] parse cleanly
 app.set('query parser', 'extended');
 
-// Hide Express framework fingerprint header
+// Hide Express framework fingerprint header & apply baseline security headers
 app.disable('x-powered-by');
+app.use((req, res, next) => {
+  const startNs = process.hrtime.bigint();
+  const incomingId = req.headers['x-request-id'];
+  const requestId =
+    typeof incomingId === 'string' && incomingId.trim()
+      ? incomingId.trim().slice(0, 64)
+      : `req_${crypto.randomUUID().slice(0, 12)}`;
 
-// Parse optional comma-separated allowlist from environment variables
-const allowedOrigins = process.env.ALLOWED_ORIGINS
-  ? process.env.ALLOWED_ORIGINS.split(',')
-      .map((origin) => origin.trim())
-      .filter(Boolean)
-  : null;
+  req.requestId = requestId;
+  res.setHeader('X-Request-Id', requestId);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+  const originalEnd = res.end;
+  res.end = function (...args) {
+    const durationMs = Number(process.hrtime.bigint() - startNs) / 1e6;
+    if (!res.headersSent) {
+      res.setHeader('X-Response-Time', `${durationMs.toFixed(2)}ms`);
+    }
+    return originalEnd.apply(this, args);
+  };
+
+  next();
+});
 
 // ============================================================================
 // 1. Stripe Webhook Raw Body Middleware (Must precede express.json())
@@ -97,12 +118,25 @@ app.get('/', (req, res) => {
   });
 });
 
+const DB_STATE_MAP = {
+  0: 'disconnected',
+  1: 'connected',
+  2: 'connecting',
+  3: 'disconnecting',
+};
+
 app.get('/health', (req, res) => {
+  const spec = getOpenApiSpec();
+  const dbState = mongoose.connection.readyState;
   res.status(200).json({
     success: true,
     status: 'ok',
+    version: spec?.info?.version || '1.2.0',
     environment: process.env.NODE_ENV || 'development',
-    uptime: process.uptime(),
+    database: DB_STATE_MAP[dbState] || 'unknown',
+    uptime: Number(process.uptime().toFixed(2)),
+    memoryMB: Number((process.memoryUsage().rss / 1024 / 1024).toFixed(2)),
+    requestId: req.requestId,
   });
 });
 
@@ -136,7 +170,29 @@ app.get('/api-docs', (req, res) => {
     <title>Core Team 6 — E-Commerce API Swagger Docs</title>
     <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
     <style>
-      body { margin: 0; background: #fafafa; }
+      body { margin: 0; background: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+      .ct6-banner {
+        background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
+        color: #f8fafc;
+        padding: 12px 24px;
+        border-bottom: 2px solid #c5a059;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 13px;
+      }
+      .ct6-banner strong { color: #e2c275; letter-spacing: 0.3px; }
+      .ct6-badge {
+        background: rgba(197, 160, 89, 0.16);
+        border: 1px solid #c5a059;
+        color: #f3dc9f;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+      }
+      .swagger-ui .topbar { display: none; }
       .swagger-ui .info .link,
       .swagger-ui .info a {
         font-size: 11px !important;
@@ -146,6 +202,10 @@ app.get('/api-docs', (req, res) => {
     </style>
   </head>
   <body>
+    <div class="ct6-banner">
+      <div><strong>Core Team 6 — E-Commerce Backend API</strong> · Production RESTful Architecture (Tracks 01–11)</div>
+      <div class="ct6-badge">OpenAPI 3.0.3 · v1.2.0 · Bearer JWT Ready</div>
+    </div>
     <div id="swagger-ui"></div>
     <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
     <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-standalone-preset.js"></script>
@@ -163,6 +223,18 @@ app.get('/api-docs', (req, res) => {
     </script>
   </body>
 </html>`);
+});
+
+// ============================================================================
+// 3.8 Database Readiness Guard for Feature Routes
+// ============================================================================
+app.use(async (req, res, next) => {
+  try {
+    await ensureDatabaseConnected();
+    return next();
+  } catch (err) {
+    return next(err);
+  }
 });
 
 // ============================================================================
