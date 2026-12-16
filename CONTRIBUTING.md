@@ -1,6 +1,6 @@
 # Contributing to Core Team 6 — E-Commerce Backend API
 
-Thank you for contributing to the **E-Commerce Backend API** (`v1.2.0` — `Node.js` / `Express.js` / `MongoDB`). To maintain stability across all **11 engineering tracks**, please follow these standard repository rules.
+Thank you for contributing to the **E-Commerce Backend API** (`v1.2.1` — `Node.js` / `Express.js` / `MongoDB`). To maintain stability across all **11 engineering tracks**, please follow these standard repository rules.
 
 ## 1. Branching & Release Flow
 - **`main`**: Production release branch (deployed to Vercel).
