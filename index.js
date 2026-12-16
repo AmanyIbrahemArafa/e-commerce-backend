@@ -210,7 +210,7 @@ app.get('/api-docs', (req, res) => {
   <body>
     <div class="ct6-banner">
       <div><strong>Core Team 6 — E-Commerce Backend API</strong> · Production RESTful Architecture (Tracks 01–11)</div>
-      <div class="ct6-badge">OpenAPI 3.0.3 · v1.2.0 · Bearer JWT Ready</div>
+      <div class="ct6-badge">OpenAPI 3.0.3 · v1.2.1 · Bearer JWT Ready</div>
     </div>
     <div id="swagger-ui"></div>
     <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>

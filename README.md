@@ -390,4 +390,14 @@ npm test
 * [API Testing Guide](./docs/API-Testing.md)
 * [Integration Testing Guide](./docs/Integration-Testing.md)
 * [OpenAPI / Swagger Specification](./docs/openapi.json) — Interactive API specification (`GET /api-docs` & `GET /openapi.json`)
+
+
+### Program Context & Technical Mentorship
+This project was architected, tested, and delivered by **Core Team 6** within the **Full-Stack Web Development Training Program** at **[SEF Academy](https://seflearn.com/)** ([Facebook](https://www.facebook.com/p/SEF-Academy-100088343374799/)).
+
+We sincerely appreciate the leadership, technical guidance, and ongoing follow-up throughout the course and project milestones:
+- **Islam Mohamed Abdelaziz** — Founder & CEO (Cairo, Egypt)
+- **Mohamed Ayman Awara** [@Mohamed-A-Awara](https://github.com/Mohamed-A-Awara) — Full-Stack Developer & Technical Support (Sohag, Egypt)
+- **Marwan Ibrahim Marwan** — Full-Stack Developer & Technical Support (Cairo, Egypt)
+
 ---
